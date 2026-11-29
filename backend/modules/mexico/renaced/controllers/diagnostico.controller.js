@@ -18,6 +18,7 @@ const CAMPOS_PERMITIDOS = [
   "nacido_por","lactancia_materna","hipotiroidismo_dx",
   "terapia_id","esquema_insulina_id","calculo_dosis_id",
   "dosis_prescrita","dispositivo_id","institucion_id",
+  "total_basal","total_bolo","total_diaria","dosis_por_kilo",
   "tipo_mody","confirmacion_genetica","mutacion",
   "lada_fecha_insulina","lada_fecha_approx",
   "edad_diagnostico","criterio_dx","tipo_diabetes_id","tipo_diabetes_otra_id",
@@ -67,6 +68,16 @@ export async function saveDiagnostico(req, res) {
     if (body.peso && body.estatura && !body.imc) {
       const h = parseFloat(body.estatura);
       if (h > 0) body.imc = +(parseFloat(body.peso) / (h * h)).toFixed(2);
+    }
+
+    // Dosis total de insulina: diaria = basal + bolo; por kilo = diaria / peso (se recalcula aquí)
+    if ("total_basal" in body || "total_bolo" in body) {
+      const basal = parseFloat(body.total_basal), bolo = parseFloat(body.total_bolo);
+      const hay = basal >= 0 || bolo >= 0;
+      const diaria = hay ? (basal || 0) + (bolo || 0) : null;
+      const peso = parseFloat(body.peso);
+      body.total_diaria = diaria;
+      body.dosis_por_kilo = diaria != null && peso > 0 ? +(diaria / peso).toFixed(3) : null;
     }
 
     // Auto-calcular edad al diagnóstico

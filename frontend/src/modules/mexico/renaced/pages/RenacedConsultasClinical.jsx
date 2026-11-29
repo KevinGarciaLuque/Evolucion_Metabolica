@@ -44,7 +44,7 @@ const DX_INIT = {
   antec_dm1: "", antec_dm1_grado: "", antec_dm1_familiares: "", antec_dm2: "", antec_dm2_grado: "", antec_dm2_familiares: "",
   nacido_por: "", lactancia_materna: "", hipotiroidismo_dx: "",
   terapia_id: "", esquema_insulina_id: "", calculo_dosis_id: "",
-  dosis_prescrita: "", dispositivo_id: "", institucion_id: "",
+  dosis_prescrita: "", total_basal: "", total_bolo: "", dispositivo_id: "", institucion_id: "",
   tipo_mody: "", confirmacion_genetica: "", mutacion: "",
   lada_fecha_insulina: "", lada_fecha_approx: 0,
 };
@@ -231,6 +231,8 @@ export default function RenacedConsultasClinical() {
         esquema_insulina_id:     d.esquema_insulina_id ?? "",
         calculo_dosis_id:        d.calculo_dosis_id ?? "",
         dosis_prescrita:         d.dosis_prescrita ?? "",
+        total_basal:             d.total_basal ?? "",
+        total_bolo:              d.total_bolo ?? "",
         dispositivo_id:          d.dispositivo_id ?? "",
         institucion_id:          d.institucion_id ?? "",
         tipo_mody:               d.tipo_mody || "",
@@ -570,7 +572,7 @@ export default function RenacedConsultasClinical() {
               <Campo label="Nacido por" required>
                 <select name="nacido_por" value={dx.nacido_por} onChange={cambiarDx}>
                   <option value="">— Seleccionar —</option>
-                  {[["PARTO","Parto"],["CESAREA","Cesárea"],["OTRO","Otro"],["SE_DESCONOCE","Se desconoce"]].map(([v,l]) => <option key={v} value={v}>{l}</option>)}
+                  {[["PARTO","Parto"],["CESAREA","Cesárea"],["SE_DESCONOCE","Se desconoce"]].map(([v,l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
               </Campo>
               <Campo label="Lactancia materna" required>
@@ -611,6 +613,10 @@ export default function RenacedConsultasClinical() {
                     </select>
                   </Campo>
                   <Campo label="Dosis prescrita (U/día)"><input type="number" step="0.01" name="dosis_prescrita" value={dx.dosis_prescrita} onChange={cambiarDx} /></Campo>
+                  <Campo label="Total basal (U/día)"><input type="number" min="0" step="0.01" name="total_basal" value={dx.total_basal} onChange={cambiarDx} /></Campo>
+                  <Campo label="Total bolo (U/día)"><input type="number" min="0" step="0.01" name="total_bolo" value={dx.total_bolo} onChange={cambiarDx} /></Campo>
+                  <Campo label="Total diaria (U)"><input type="text" readOnly value={dx.total_basal !== "" || dx.total_bolo !== "" ? ((parseFloat(dx.total_basal) || 0) + (parseFloat(dx.total_bolo) || 0)).toFixed(2) : ""} style={{ background: "#f1f5f9", fontWeight: 600 }} /></Campo>
+                  <Campo label="Total por kilo (U/kg)"><input type="text" readOnly value={(dx.total_basal !== "" || dx.total_bolo !== "") && parseFloat(dx.peso) > 0 ? (((parseFloat(dx.total_basal) || 0) + (parseFloat(dx.total_bolo) || 0)) / parseFloat(dx.peso)).toFixed(2) : ""} placeholder={!(parseFloat(dx.peso) > 0) ? "Falta el peso" : ""} style={{ background: "#f1f5f9", fontWeight: 600 }} /></Campo>
                   <Campo label="Dispositivo">
                     <select name="dispositivo_id" value={dx.dispositivo_id} onChange={cambiarDx}>
                       <option value="">— Seleccionar —</option>

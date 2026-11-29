@@ -16,6 +16,15 @@ const COLUMNAS = [
   ["usuario",          "gestiona_cuentas", "TINYINT(1) NOT NULL DEFAULT 0"],
   // Estado (clave INEGI "09") al que se limita el perfil Consulta estatal (perfil 8).
   ["usuario",          "estado_cve", "VARCHAR(2) DEFAULT NULL"],
+  // Dosis total de insulina (U/día): basal, bolo, suma diaria y por kilo de peso
+  ["tratamiento",      "total_basal",   "DECIMAL(7,2) DEFAULT NULL"],
+  ["tratamiento",      "total_bolo",    "DECIMAL(7,2) DEFAULT NULL"],
+  ["tratamiento",      "total_diaria",  "DECIMAL(7,2) DEFAULT NULL"],
+  ["tratamiento",      "dosis_por_kilo","DECIMAL(6,3) DEFAULT NULL"],
+  ["diagnostico",      "total_basal",   "DECIMAL(7,2) DEFAULT NULL"],
+  ["diagnostico",      "total_bolo",    "DECIMAL(7,2) DEFAULT NULL"],
+  ["diagnostico",      "total_diaria",  "DECIMAL(7,2) DEFAULT NULL"],
+  ["diagnostico",      "dosis_por_kilo","DECIMAL(6,3) DEFAULT NULL"],
   ["paciente",         "anios_estudio", "TINYINT UNSIGNED DEFAULT NULL"],
   ["paciente",         "aviso_ruta",          "VARCHAR(255) DEFAULT NULL"],
   ["paciente",         "consentimiento_ruta", "VARCHAR(255) DEFAULT NULL"],

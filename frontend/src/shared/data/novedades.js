@@ -11,6 +11,17 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.27.0",
+    alcance: "mexico",
+    fecha: "2026-11-28",
+    titulo: "Dosis total de insulina en tratamiento y diagnóstico",
+    cambios: [
+      "Tratamiento y Diagnóstico: captura total basal y total bolo; el sistema calcula la total diaria y la total por kilo",
+      "La dosis por kilo usa el peso de la consulta (o el último registrado)",
+      "En \"Nacido por\" se quitó la opción \"Otro\"",
+    ],
+  },
+  {
     version: "1.26.0",
     alcance: "mexico",
     fecha: "2026-11-28",

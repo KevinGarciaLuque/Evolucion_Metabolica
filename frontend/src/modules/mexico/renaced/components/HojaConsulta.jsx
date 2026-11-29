@@ -39,7 +39,7 @@ const lleno = (v) => v !== undefined && v !== null && String(v).trim() !== "";
 const INIT = {
   visita: { peso: "", estatura: "", cintura: "", cadera: "", musculo_kg: "", grasa_kg: "", grasa_pct: "", grasa_visceral: "", perimetro_cefalico: "", pa_sistolica: "", pa_diastolica: "", percentil: "" },
   lab: { fecha_muestra: "", ...Object.fromEntries(LAB_CAMPOS.map(([, n]) => [n, ""])), observaciones: "" },
-  trat: { fecha_inicio: "", terapia_id: "", esquema_insulina_id: "", dispositivo_id: "", insulinas: [{ insulina_id: "", dosis_unidades: "", frecuencia: "" }], orales: [{ antidiabetico_id: "", dosis_mg: "", frecuencia: "" }] },
+  trat: { fecha_inicio: "", terapia_id: "", esquema_insulina_id: "", dispositivo_id: "", total_basal: "", total_bolo: "", insulinas: [{ insulina_id: "", dosis_unidades: "", frecuencia: "" }], orales: [{ antidiabetico_id: "", dosis_mg: "", frecuencia: "" }] },
   evalu: { retinopatia_id: "", nefropatia_id: "", neuropatia_id: "", pie_diabetico_id: "", enf_cardiovascular_id: "", observaciones: "" },
   edu: { tema: "", modalidad: "", duracion_min: "", educador: "", observaciones: "" },
   estilo: { actividad_fisica: "", tipo_actividad: "", minutos_semana: "", dieta_especial: "", tipo_dieta: "" },
@@ -196,7 +196,11 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
   const llenoVisita = ["peso", "estatura", "cintura", "cadera", "musculo_kg", "grasa_kg", "grasa_pct", "grasa_visceral", "perimetro_cefalico", "pa_sistolica", "pa_diastolica"].some((k) => lleno(v[k]));
   const llenoLab = LAB_CAMPOS.some(([, n]) => lleno(f.lab[n])) || lleno(f.lab.observaciones) || !!f.lab.otros_resultados?.length;
   const tr = f.trat;
-  const llenoTrat = ["terapia_id", "esquema_insulina_id", "dispositivo_id"].some((k) => lleno(tr[k])) ||
+  const basal = parseFloat(tr.total_basal), bolo = parseFloat(tr.total_bolo);
+  const totalDiaria = basal >= 0 || bolo >= 0 ? (basal || 0) + (bolo || 0) : null;
+  const pesoKg = parseFloat(v.peso) || parseFloat(ultima?.peso) || 0;
+  const porKilo = totalDiaria != null && pesoKg > 0 ? totalDiaria / pesoKg : null;
+  const llenoTrat = ["terapia_id", "esquema_insulina_id", "dispositivo_id", "total_basal", "total_bolo"].some((k) => lleno(tr[k])) ||
     tr.insulinas.some((i) => lleno(i.insulina_id)) || tr.orales.some((o) => lleno(o.antidiabetico_id));
   const llenoEval = ["retinopatia_id", "nefropatia_id", "neuropatia_id", "pie_diabetico_id", "enf_cardiovascular_id", "observaciones"].some((k) => lleno(f.evalu[k]));
   const llenoEdu = lleno(f.edu.tema);
@@ -383,6 +387,7 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
           <div style={{ background: "#fdf2f8", border: "1px solid #fbcfe8", borderRadius: 10, padding: "9px 14px", fontSize: 12.5, color: "#9d174d", marginBottom: 14 }}>
             <strong>Registrado actualmente:</strong>{" "}
             {[vigente.t.terapia, vigente.t.esquema_insulina, vigente.t.dispositivo, ...vigente.ins, ...vigente.ora].filter(Boolean).join(" · ") || "sin detalle"}
+            {vigente.t.total_diaria != null ? ` · Total ${Number(vigente.t.total_diaria)} U/día (basal ${Number(vigente.t.total_basal ?? 0)}, bolo ${Number(vigente.t.total_bolo ?? 0)}${vigente.t.dosis_por_kilo != null ? `, ${Number(vigente.t.dosis_por_kilo).toFixed(2)} U/kg` : ""})` : ""}
             {vigente.t.fecha_inicio ? ` (desde ${String(vigente.t.fecha_inicio).slice(0, 10)})` : ""}.
             {" "}Captura aquí solo si hay un cambio.
           </div>
@@ -424,6 +429,14 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
           </div>
         ))}
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => set("trat", "insulinas", [...tr.insulinas, { insulina_id: "", dosis_unidades: "", frecuencia: "" }])}><FiPlus /> Otra insulina</button>
+
+        <div style={{ ...subt, marginTop: 18 }}>Dosis total de insulina</div>
+        <div style={{ ...grid(160), alignItems: "end" }}>
+          <Campo label="Total basal (U/día)"><input type="number" min="0" step="0.01" value={tr.total_basal} onChange={(e) => set("trat", "total_basal", e.target.value)} /></Campo>
+          <Campo label="Total bolo (U/día)"><input type="number" min="0" step="0.01" value={tr.total_bolo} onChange={(e) => set("trat", "total_bolo", e.target.value)} /></Campo>
+          <Campo label="Total diaria (U)"><input type="text" readOnly value={totalDiaria != null ? totalDiaria.toFixed(2) : ""} style={{ background: "#f1f5f9", fontWeight: 600 }} /></Campo>
+          <Campo label="Total por kilo (U/kg)"><input type="text" readOnly value={porKilo != null ? porKilo.toFixed(2) : ""} placeholder={totalDiaria != null && !pesoKg ? "Falta el peso" : ""} style={{ background: "#f1f5f9", fontWeight: 600 }} /></Campo>
+        </div>
 
         <div style={{ ...subt, marginTop: 18 }}>Antidiabéticos orales</div>
         {tr.orales.map((o, idx) => (

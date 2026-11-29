@@ -680,6 +680,10 @@ export default function RenacedPacienteDetalle() {
                     <InfoRow label="Esquema insulina" value={val(dx.esquema_insulina)} />
                     <InfoRow label="Cálculo dosis"    value={val(dx.calculo_dosis)} />
                     <InfoRow label="Dosis prescrita"  value={val(dx.dosis_prescrita) != null ? `${dx.dosis_prescrita} U/día` : null} />
+                    <InfoRow label="Total basal"      value={val(dx.total_basal) != null ? `${Number(dx.total_basal)} U/día` : null} />
+                    <InfoRow label="Total bolo"       value={val(dx.total_bolo) != null ? `${Number(dx.total_bolo)} U/día` : null} />
+                    <InfoRow label="Total diaria"     value={val(dx.total_diaria) != null ? `${Number(dx.total_diaria)} U` : null} />
+                    <InfoRow label="Total por kilo"   value={val(dx.dosis_por_kilo) != null ? `${Number(dx.dosis_por_kilo).toFixed(2)} U/kg` : null} />
                     <InfoRow label="Dispositivo"      value={val(dx.dispositivo)} />
                     <InfoRow label="Institución"      value={val(dx.institucion)} />
                   </div>
