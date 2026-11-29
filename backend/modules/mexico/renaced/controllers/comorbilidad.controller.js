@@ -3,9 +3,14 @@ export const getComorbilidad = async (req, res) => {
   try {
     const [rows] = await req.db.query(
       `SELECT c.*,
-        CASE c.retinopatia_tipo WHEN 1 THEN 'No proliferativa' WHEN 2 THEN 'Proliferativa' WHEN 3 THEN 'Macular' END AS retinopatia_tipo_label,
-        CASE c.nefropatia_tipo  WHEN 1 THEN 'Microalbuminuria' WHEN 2 THEN 'Macroalbuminuria' WHEN 3 THEN 'IRC' END AS nefropatia_tipo_label,
-        CASE c.neuropatia_tipo  WHEN 1 THEN 'Periférica' WHEN 2 THEN 'Autonómica' END AS neuropatia_tipo_label
+        -- Mismas opciones que los catálogos del sistema anterior (cat_retinopatia, cat_nefropatia, …)
+        CASE c.retinopatia_tipo WHEN 1 THEN 'No proliferativa' WHEN 2 THEN 'Proliferativa' WHEN 3 THEN 'Ceguera' END AS retinopatia_tipo_label,
+        CASE c.nefropatia_tipo  WHEN 1 THEN 'IRC' WHEN 2 THEN 'Diálisis' WHEN 3 THEN 'Trasplante' END AS nefropatia_tipo_label,
+        CASE c.neuropatia_tipo  WHEN 1 THEN 'Periférica' WHEN 2 THEN 'Autonómica' WHEN 3 THEN 'Periférica y autonómica' END AS neuropatia_tipo_label,
+        CASE c.neuropatia_auto_tipo WHEN 1 THEN 'Disfunción eréctil' WHEN 2 THEN 'Gastroparesis' WHEN 3 THEN 'Hipotensión arterial' END AS neuropatia_auto_tipo_label,
+        CASE c.vascular_perif_tipo WHEN 1 THEN 'Claudicación' WHEN 2 THEN 'Revascularización' WHEN 3 THEN 'Amputación arriba del tobillo' WHEN 4 THEN 'Amputación abajo del tobillo' END AS vascular_perif_tipo_label,
+        CASE c.cardiovascular_tipo WHEN 1 THEN 'Infarto agudo al miocardio' WHEN 2 THEN 'Angina de pecho' WHEN 3 THEN 'Cirugía a corazón abierto' END AS cardiovascular_tipo_label,
+        CASE c.pie_diabetico_tipo WHEN 1 THEN 'Amputación arriba del tobillo' WHEN 2 THEN 'Amputación abajo del tobillo' WHEN 3 THEN 'Úlcera' END AS pie_diabetico_tipo_label
        FROM comorbilidad c WHERE c.paciente_id = ?`,
       [req.params.paciente_id]
     );

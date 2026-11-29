@@ -11,6 +11,17 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.27.1",
+    alcance: "mexico",
+    fecha: "2026-11-28",
+    titulo: "Comorbilidades con las mismas opciones del sistema anterior",
+    cambios: [
+      "Los tipos de retinopatía, nefropatía, neuropatía, vasculopatía, enfermedad cardiovascular y pie diabético son los del sistema anterior",
+      "Si la neuropatía es autonómica, se elige además el tipo (disfunción eréctil, gastroparesis, hipotensión arterial)",
+      "La ficha del paciente muestra el tipo de las seis complicaciones",
+    ],
+  },
+  {
     version: "1.27.0",
     alcance: "mexico",
     fecha: "2026-11-28",

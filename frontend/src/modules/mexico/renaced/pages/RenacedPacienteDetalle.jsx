@@ -1775,7 +1775,7 @@ export default function RenacedPacienteDetalle() {
           ) : (
             <div className="card">
               <h3 style={{ margin:"0 0 14px", fontSize:"0.9rem", color:"#6366f1" }}>Comorbilidades Crónicas</h3>
-              {[["Retinopatía","retinopatia","retinopatia_fecha","retinopatia_tipo_label"],["Nefropatía","nefropatia","nefropatia_fecha","nefropatia_tipo_label"],["Neuropatía","neuropatia","neuropatia_fecha","neuropatia_tipo_label"],["Vasculopatía Periférica","vascular_perif","vascular_perif_fecha",null],["Enf. Cardiovascular","cardiovascular","cardiovascular_fecha",null],["Pie Diabético","pie_diabetico","pie_diabetico_fecha",null]].map(([label,campo,fechaCampo,tipoCampo])=>(
+              {[["Retinopatía","retinopatia","retinopatia_fecha","retinopatia_tipo_label"],["Nefropatía","nefropatia","nefropatia_fecha","nefropatia_tipo_label"],["Neuropatía","neuropatia","neuropatia_fecha","neuropatia_tipo_label"],["Vasculopatía Periférica","vascular_perif","vascular_perif_fecha","vascular_perif_tipo_label"],["Enf. Cardiovascular","cardiovascular","cardiovascular_fecha","cardiovascular_tipo_label"],["Pie Diabético","pie_diabetico","pie_diabetico_fecha","pie_diabetico_tipo_label"]].map(([label,campo,fechaCampo,tipoCampo])=>(
                 <InfoRow key={campo} label={label} value={
                   comorb[campo]==="SI"
                     ? `SI${comorb[fechaCampo]?` (${comorb[fechaCampo].slice(0,10)})`:""} ${tipoCampo&&comorb[tipoCampo]?`— ${comorb[tipoCampo]}`:""}`

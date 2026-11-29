@@ -57,12 +57,14 @@ const DM_COLOR = {
 };
 
 const COMORB_TIPOS = {
-  retinopatia:    ["No proliferativa","Proliferativa","Macular"],
-  nefropatia:     ["Microalbuminuria","Macroalbuminuria","Insuficiencia renal"],
-  neuropatia:     ["Periférica","Autonómica"],
-  vascular_perif: ["Claudicación","Amputación","Otro"],
-  cardiovascular: ["Cardiopatía isquémica","Infarto","ICC","Otro"],
-  pie_diabetico:  ["Grado 0","Grado 1","Grado 2","Grado 3"],
+  // Mismas opciones (y mismo orden/clave) que los catálogos del sistema anterior
+  retinopatia:    ["No proliferativa","Proliferativa","Ceguera"],
+  nefropatia:     ["IRC","Diálisis","Trasplante"],
+  neuropatia:     ["Periférica","Autonómica","Periférica y autonómica"],
+  neuropatia_auto: ["Disfunción eréctil","Gastroparesis","Hipotensión arterial"],
+  vascular_perif: ["Claudicación","Revascularización","Amputación arriba del tobillo","Amputación abajo del tobillo"],
+  cardiovascular: ["Infarto agudo al miocardio","Angina de pecho","Cirugía a corazón abierto"],
+  pie_diabetico:  ["Amputación arriba del tobillo","Amputación abajo del tobillo","Úlcera"],
 };
 
 // Patologías frecuentes (se puede escribir cualquier otra)
@@ -702,6 +704,15 @@ export default function RenacedConsultasClinical() {
                     <option value="">— Tipo —</option>
                     {(COMORB_TIPOS[campo]||[]).map((t,i)=><option key={i+1} value={i+1}>{t}</option>)}
                   </select>
+                  {campo === "neuropatia" && ["2","3"].includes(String(comorb.neuropatia_tipo)) && (
+                    <label style={{ display:"flex", alignItems:"center", gap:6, gridColumn:"span 2" }}>
+                      <span style={{ fontSize:12, color:"#64748b" }}>Autonómica:</span>
+                      <select value={comorb.neuropatia_auto_tipo||""} onChange={e=>setComorb(f=>({...f,neuropatia_auto_tipo:e.target.value}))}>
+                        <option value="">— Tipo —</option>
+                        {COMORB_TIPOS.neuropatia_auto.map((t,i)=><option key={i+1} value={i+1}>{t}</option>)}
+                      </select>
+                    </label>
+                  )}
                   {hasLaser && (
                     <label style={{ display:"flex", alignItems:"center", gap:6, gridColumn:"span 2" }}>
                       <span style={{ fontSize:12, color:"#64748b" }}>{laserLabel}:</span>
