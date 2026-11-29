@@ -1,3 +1,4 @@
+import { asegurarEsquema } from "../utils/asegurarEsquema.js";
 
 export const getEvaluacionesByPaciente = async (req, res) => {
   const { paciente_id } = req.params;
@@ -112,20 +113,21 @@ export const createEvaluacion = async (req, res) => {
   const {
     fecha_evaluacion, retinopatia_id, nefropatia_id, neuropatia_id,
     neuropatia_autonomica_id, pie_diabetico_id, enf_cardiovascular_id,
-    enf_vascular_id, observaciones,
+    enf_vascular_id, edema_macular, observaciones,
   } = req.body;
   try {
+    await asegurarEsquema(req.db, req.usuario?.db_name || "mx"); // crea evaluacion.edema_macular si falta
     const [result] = await req.db.query(
       `INSERT INTO evaluacion (paciente_id, fecha_evaluacion, retinopatia_id, nefropatia_id,
         neuropatia_id, neuropatia_autonomica_id, pie_diabetico_id, enf_cardiovascular_id,
-        enf_vascular_id, observaciones)
-       VALUES (?,?,?,?,?,?,?,?,?,?)`,
+        enf_vascular_id, edema_macular, observaciones)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
       [
         paciente_id, fecha_evaluacion || null,
         retinopatia_id || null, nefropatia_id || null,
         neuropatia_id || null, neuropatia_autonomica_id || null,
         pie_diabetico_id || null, enf_cardiovascular_id || null,
-        enf_vascular_id || null, observaciones || null,
+        enf_vascular_id || null, ["SI", "NO"].includes(edema_macular) ? edema_macular : null, observaciones || null,
       ]
     );
     res.status(201).json({ id: result.insertId });

@@ -244,6 +244,7 @@ export default function RenacedPacienteForm() {
       if (anio && anio.length > 4) val = `${anio.slice(0, 4)}-${mes}-${dia}`;
     }
     if (name === "curp") val = val.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (name === "nombre" || name === "ap_pat" || name === "ap_mat") val = val.toLocaleUpperCase("es-MX"); // la base va en mayúsculas
     setForm((f) => {
       const next = { ...f, [name]: val };
       if (inicialesAuto && (name === "nombre" || name === "ap_pat" || name === "ap_mat")) {

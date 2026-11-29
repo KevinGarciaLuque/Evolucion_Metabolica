@@ -17,7 +17,7 @@ export const LAB_COLS = [
 ];
 const EVAL_COLS = [
   "retinopatia_id", "nefropatia_id", "neuropatia_id", "neuropatia_autonomica_id",
-  "pie_diabetico_id", "enf_cardiovascular_id", "enf_vascular_id", "observaciones",
+  "pie_diabetico_id", "enf_cardiovascular_id", "enf_vascular_id", "edema_macular", "observaciones",
 ];
 
 const ESTILO_COLS = ["actividad_fisica", "tipo_actividad", "minutos_semana", "dieta_especial", "tipo_dieta"];

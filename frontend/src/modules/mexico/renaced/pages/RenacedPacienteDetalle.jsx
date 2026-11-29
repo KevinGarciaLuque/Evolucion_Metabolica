@@ -177,7 +177,7 @@ export default function RenacedPacienteDetalle() {
   const [labsSoportados, setLabsSoportados]   = useState([]);
   const [labElegido, setLabElegido]           = useState("");     // "" = detectar automáticamente
   const [formTratamiento, setFormTratamiento] = useState({ fecha_inicio: "", terapia_id: "", esquema_insulina_id: "", dispositivo_id: "", insulina_id: "", dosis_unidades: "", antidiabetico_id: "", dosis_mg: "", frecuencia: "" });
-  const [formEvaluacion, setFormEvaluacion] = useState({ fecha_evaluacion: "", retinopatia_id: "", nefropatia_id: "", neuropatia_id: "", pie_diabetico_id: "", enf_cardiovascular_id: "", observaciones: "" });
+  const [formEvaluacion, setFormEvaluacion] = useState({ fecha_evaluacion: "", retinopatia_id: "", edema_macular: "", nefropatia_id: "", neuropatia_id: "", pie_diabetico_id: "", enf_cardiovascular_id: "", observaciones: "" });
   const [formEducacion, setFormEducacion]   = useState({ fecha: "", tema: "", modalidad: "", duracion_min: "", educador: "", observaciones: "" });
   const [guardando, setGuardando]           = useState(false);
 
@@ -315,7 +315,7 @@ export default function RenacedPacienteDetalle() {
       const r = await getEvaluaciones(id);
       setEvaluaciones(r.data);
       setModalEvaluacion(false);
-      setFormEvaluacion({ fecha_evaluacion: "", retinopatia_id: "", nefropatia_id: "", neuropatia_id: "", pie_diabetico_id: "", enf_cardiovascular_id: "", observaciones: "" });
+      setFormEvaluacion({ fecha_evaluacion: "", retinopatia_id: "", edema_macular: "", nefropatia_id: "", neuropatia_id: "", pie_diabetico_id: "", enf_cardiovascular_id: "", observaciones: "" });
     } finally { setGuardando(false); }
   }
 
@@ -956,6 +956,7 @@ export default function RenacedPacienteDetalle() {
                   <tr>
                     <th>Fecha</th>
                     <th>Retinopatía</th>
+                    <th>Edema macular</th>
                     <th>Nefropatía</th>
                     <th>Neuropatía</th>
                     <th>Pie diabético</th>
@@ -968,6 +969,7 @@ export default function RenacedPacienteDetalle() {
                     <tr key={ev.id}>
                       <td>{ev.fecha_evaluacion || "—"}</td>
                       <td>{ev.retinopatia || "—"}</td>
+                      <td>{ev.edema_macular === "SI" ? "Sí" : ev.edema_macular === "NO" ? "No" : "—"}</td>
                       <td>{ev.nefropatia || "—"}</td>
                       <td>{ev.neuropatia || "—"}</td>
                       <td>{ev.pie_diabetico || "—"}</td>
@@ -1448,6 +1450,7 @@ export default function RenacedPacienteDetalle() {
 
                 {[
                   ["Retinopatía",         "retinopatia_id",        cats.retinopatia],
+                  ["Edema macular",       "edema_macular",         [{ id: "SI", descripcion: "Sí" }, { id: "NO", descripcion: "No" }]],
                   ["Nefropatía",          "nefropatia_id",         cats.nefropatia],
                   ["Neuropatía",          "neuropatia_id",         cats.neuropatia],
                   ["Pie diabético",       "pie_diabetico_id",      cats.pie_diabetico],

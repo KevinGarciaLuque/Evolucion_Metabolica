@@ -40,7 +40,7 @@ const INIT = {
   visita: { peso: "", estatura: "", cintura: "", cadera: "", musculo_kg: "", grasa_kg: "", grasa_pct: "", grasa_visceral: "", perimetro_cefalico: "", pa_sistolica: "", pa_diastolica: "", percentil: "" },
   lab: { fecha_muestra: "", ...Object.fromEntries(LAB_CAMPOS.map(([, n]) => [n, ""])), observaciones: "" },
   trat: { fecha_inicio: "", terapia_id: "", esquema_insulina_id: "", dispositivo_id: "", total_basal: "", total_bolo: "", insulinas: [{ insulina_id: "", dosis_unidades: "", frecuencia: "" }], orales: [{ antidiabetico_id: "", dosis_mg: "", frecuencia: "" }] },
-  evalu: { retinopatia_id: "", nefropatia_id: "", neuropatia_id: "", pie_diabetico_id: "", enf_cardiovascular_id: "", observaciones: "" },
+  evalu: { retinopatia_id: "", edema_macular: "", nefropatia_id: "", neuropatia_id: "", pie_diabetico_id: "", enf_cardiovascular_id: "", observaciones: "" },
   edu: { tema: "", modalidad: "", duracion_min: "", educador: "", observaciones: "" },
   estilo: { actividad_fisica: "", tipo_actividad: "", minutos_semana: "", dieta_especial: "", tipo_dieta: "" },
   tox: { tabaco: "", alcohol: "", drogas: "", observaciones: "" },
@@ -202,7 +202,7 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
   const porKilo = totalDiaria != null && pesoKg > 0 ? totalDiaria / pesoKg : null;
   const llenoTrat = ["terapia_id", "esquema_insulina_id", "dispositivo_id", "total_basal", "total_bolo"].some((k) => lleno(tr[k])) ||
     tr.insulinas.some((i) => lleno(i.insulina_id)) || tr.orales.some((o) => lleno(o.antidiabetico_id));
-  const llenoEval = ["retinopatia_id", "nefropatia_id", "neuropatia_id", "pie_diabetico_id", "enf_cardiovascular_id", "observaciones"].some((k) => lleno(f.evalu[k]));
+  const llenoEval = ["retinopatia_id", "edema_macular", "nefropatia_id", "neuropatia_id", "pie_diabetico_id", "enf_cardiovascular_id", "observaciones"].some((k) => lleno(f.evalu[k]));
   const llenoEdu = lleno(f.edu.tema);
   const llenoEstilo = Object.values(f.estilo).some(lleno);
   const llenoTox = JSON.stringify(f.tox) !== JSON.stringify(toxOriginal);
@@ -459,7 +459,7 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
       {/* 4 · Complicaciones */}
       <SeccionAcordeon icono={FiShield} color="#f59e0b" titulo="Complicaciones" descripcion="Retinopatía, nefropatía, neuropatía, pie diabético y cardiovascular" abierta={!!abiertas.evalu} onToggle={() => alternar("evalu")} estado={llenoEval}>
         <div style={grid(200)}>
-          {[["Retinopatía", "retinopatia_id", cats.retinopatia], ["Nefropatía", "nefropatia_id", cats.nefropatia], ["Neuropatía", "neuropatia_id", cats.neuropatia], ["Pie diabético", "pie_diabetico_id", cats.pie_diabetico], ["Enf. cardiovascular", "enf_cardiovascular_id", cats.cardiovascular]].map(([label, campo, opciones]) => (
+          {[["Retinopatía", "retinopatia_id", cats.retinopatia], ["Edema macular", "edema_macular", [{ id: "SI", descripcion: "Sí" }, { id: "NO", descripcion: "No" }]], ["Nefropatía", "nefropatia_id", cats.nefropatia], ["Neuropatía", "neuropatia_id", cats.neuropatia], ["Pie diabético", "pie_diabetico_id", cats.pie_diabetico], ["Enf. cardiovascular", "enf_cardiovascular_id", cats.cardiovascular]].map(([label, campo, opciones]) => (
             <Campo key={campo} label={label}>
               <select value={f.evalu[campo]} onChange={(e) => set("evalu", campo, e.target.value)}>
                 <option value="">— Sin registro —</option>

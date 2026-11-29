@@ -21,7 +21,8 @@ const COLUMNAS = [
   ["tratamiento",      "total_bolo",    "DECIMAL(7,2) DEFAULT NULL"],
   ["tratamiento",      "total_diaria",  "DECIMAL(7,2) DEFAULT NULL"],
   ["tratamiento",      "dosis_por_kilo","DECIMAL(6,3) DEFAULT NULL"],
-  ["diagnostico",      "total_basal",   "DECIMAL(7,2) DEFAULT NULL"],
+  ["evaluacion",       "edema_macular", "VARCHAR(2) DEFAULT NULL"], // SI / NO, junto a la retinopatía
+  ["diagnostico",      "total_basal",  "DECIMAL(7,2) DEFAULT NULL"],
   ["diagnostico",      "total_bolo",    "DECIMAL(7,2) DEFAULT NULL"],
   ["diagnostico",      "total_diaria",  "DECIMAL(7,2) DEFAULT NULL"],
   ["diagnostico",      "dosis_por_kilo","DECIMAL(6,3) DEFAULT NULL"],

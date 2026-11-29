@@ -1,6 +1,7 @@
 import { asegurarEsquema } from "../utils/asegurarEsquema.js";
 import { condicionBusqueda, esErrorSinFulltext } from "../services/busquedaPacientes.js";
 import { unidadPermitida } from "../middlewares/scopeClinica.js";
+import { mayusNombre } from "../utils/nombres.js";
 
 // Campos que identifican al paciente: los perfiles de consulta (nacional/estatal) no los reciben.
 const CAMPOS_IDENTIDAD = [
@@ -220,7 +221,7 @@ export const createPaciente = async (req, res) => {
         expediente || null,
         siguienteFolio,
         iniciales  || null,
-        nombre, ap_pat, ap_mat || null, sexo,
+        mayusNombre(nombre), mayusNombre(ap_pat), mayusNombre(ap_mat) || null, sexo,
         fecha_nacimiento || null,
         curp ? curp.toUpperCase().trim() : null,
         estado_nacimiento    || null, municipio_nacimiento || null,
@@ -301,7 +302,7 @@ export const updatePaciente = async (req, res) => {
     for (const k of permitidos) {
       if (k in campos) {
         sets.push(`${k} = ?`);
-        vals.push(k === "curp" && campos[k] ? campos[k].toUpperCase().trim() : campos[k]);
+        vals.push(k === "curp" && campos[k] ? campos[k].toUpperCase().trim() : ["nombre", "ap_pat", "ap_mat"].includes(k) ? (mayusNombre(campos[k]) || null) : campos[k]);
       }
     }
     if (!sets.length && tipo_diabetes_id === undefined) {

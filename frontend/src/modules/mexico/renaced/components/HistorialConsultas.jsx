@@ -109,6 +109,7 @@ function Detalle({ v }) {
       {v.evaluacion.map((e) => (
         <Bloque key={`e${e.id}`} icono={FiShield} color="#f59e0b" titulo="Complicaciones">
           <Dato etiqueta="Retinopatía" valor={e.retinopatia} />
+          <Dato etiqueta="Edema macular" valor={e.edema_macular === "SI" ? "Sí" : e.edema_macular === "NO" ? "No" : null} />
           <Dato etiqueta="Nefropatía" valor={e.nefropatia} />
           <Dato etiqueta="Neuropatía" valor={e.neuropatia} />
           <Dato etiqueta="Pie diabético" valor={e.pie_diabetico} />
