@@ -140,6 +140,30 @@ export const getPacienteById = async (req, res) => {
   }
 };
 
+async function claveEstablecimientoDeUnidad(db, unidadId) {
+  if (!unidadId) return null;
+  const [[u]] = await db.query("SELECT establecimiento_cve FROM unidad_servicio_salud WHERE id = ?", [unidadId]);
+  return u?.establecimiento_cve || null;
+}
+
+// Clínicas que el usuario puede asignar a un paciente: el admin de país ve todas las activas;
+// los demás perfiles solo la suya (y en el formulario no se muestra el selector).
+export const getUnidadesParaPaciente = async (req, res) => {
+  try {
+    const admin = req.alcance.esAdmin;
+    if (!admin && !req.alcance.unidadId) return res.json({ admin: false, unidades: [] });
+    const [unidades] = await req.db.query(
+      `SELECT id, nombre, establecimiento_cve FROM unidad_servicio_salud
+       WHERE activo = 1 ${admin ? "" : "AND id = ?"} ORDER BY nombre`,
+      admin ? [] : [req.alcance.unidadId]
+    );
+    res.json({ admin: !!admin, unidades });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Error al obtener clínicas" });
+  }
+};
+
 export const createPaciente = async (req, res) => {
   const conn = await req.db.getConnection();
   try {
@@ -153,6 +177,11 @@ export const createPaciente = async (req, res) => {
       telefonos, email, seguro_medico_id, establecimiento_cve,
       unidad_servicio_id, tiene_aviso_privacidad, tiene_consentimiento,
     } = req.body;
+
+    // La clínica la elige el admin de país; los demás perfiles registran en la suya.
+    // La clave del establecimiento sale de la clínica, no se captura a mano.
+    const unidadFinal = req.alcance.esAdmin ? (unidad_servicio_id || null) : req.alcance.unidadId;
+    const establecimientoFinal = (await claveEstablecimientoDeUnidad(conn, unidadFinal)) || establecimiento_cve || null;
 
     await conn.beginTransaction();
 
@@ -185,10 +214,10 @@ export const createPaciente = async (req, res) => {
         estado_residencia    || null, municipio_residencia || null,
         colonia              || null, calle_num  || null, codigo_postal || null,
         telefonos            || null, email      || null,
-        seguro_medico_id     || null, establecimiento_cve || null,
+        seguro_medico_id     || null, establecimientoFinal,
         // El médico/asistente/enfermera solo puede registrar pacientes en su propia
         // clínica; solo el admin de país puede asignar libremente la unidad.
-        req.alcance.esAdmin ? (unidad_servicio_id || null) : req.alcance.unidadId,
+        unidadFinal,
         tiene_aviso_privacidad ? 1 : 0,
         tiene_consentimiento   ? 1 : 0,
       ]
@@ -231,6 +260,12 @@ export const updatePaciente = async (req, res) => {
     if (!req.alcance.esAdmin && actual.unidad_servicio_id !== req.alcance.unidadId) {
       conn.release();
       return res.status(403).json({ error: "No tienes acceso a pacientes de otra clínica" });
+    }
+
+    // Si el admin cambia la clínica, la clave del establecimiento se toma de ella.
+    if (req.alcance.esAdmin && "unidad_servicio_id" in campos) {
+      campos.unidad_servicio_id = campos.unidad_servicio_id || null;
+      campos.establecimiento_cve = (await claveEstablecimientoDeUnidad(conn, campos.unidad_servicio_id || null)) || null;
     }
 
     const permitidos = [

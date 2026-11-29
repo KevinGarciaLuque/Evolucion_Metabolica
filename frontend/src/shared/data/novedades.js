@@ -11,6 +11,20 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.25.0",
+    alcance: "mexico",
+    fecha: "2026-11-28",
+    titulo: "Registro de pacientes más completo",
+    cambios: [
+      "El aviso de privacidad y el consentimiento informado se adjuntan directo en el formulario del paciente; queda como firmado al subir el archivo",
+      "Nuevo selector de Clínica / Unidad: la clave del establecimiento se llena sola, ya no se escribe",
+      "Junto a la fecha de nacimiento ahora se muestra la edad calculada",
+      "Se quitó el campo Años de estudio",
+      "Al importar la historia clínica en PDF se detectan mejor el estado y el código postal del domicilio",
+      "Al buscar colonia también se puede escribir el municipio",
+    ],
+  },
+  {
     version: "1.24.1",
     alcance: "global",
     fecha: "2026-11-26",

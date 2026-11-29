@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { hoyISO } from "../../../../shared/utils/zonaHoraria";
+import { edadDetallada } from "../../../../shared/utils/edad";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import RenacedLayout from "../components/RenacedLayout";
 import FlagIcon from "../../../../shared/components/FlagIcon";
 import SuccessModal from "../../../../shared/components/SuccessModal";
 import ImportarHistoriaClinica from "../components/ImportarHistoriaClinica";
 import { llenarVacios } from "../utils/historiaClinica";
-import { getPaciente, createPaciente, updatePaciente, checkCurpPaciente, buscarColoniasCatalogo } from "../api/renacedApi";
+import { getConsentimientos, subirConsentimiento, getUnidadesPaciente, getPaciente, createPaciente, updatePaciente, checkCurpPaciente, buscarColoniasCatalogo } from "../api/renacedApi";
 
 const ESTADOS_MX = [
   ["AS","Aguascalientes"],["BC","Baja California"],["BS","Baja California Sur"],
@@ -171,6 +172,21 @@ export default function RenacedPacienteForm() {
   const [confirmaCurpDuplicado, setConfirmaCurpDuplicado] = useState(false);
   const [verificandoCurp, setVerificandoCurp] = useState(false);
   const [exito, setExito] = useState(false);
+  const [unidades, setUnidades] = useState({ admin: false, lista: [] });
+  const [archivos, setArchivos] = useState({ aviso: null, consentimiento: null }); // archivos elegidos, se suben al guardar
+  const [consentActual, setConsentActual] = useState(null);                         // estado en el servidor (edición)
+  const [avisoSubida, setAvisoSubida] = useState("");
+
+  useEffect(() => {
+    if (!esEdicion) return;
+    getConsentimientos(id).then((r) => setConsentActual(r.data)).catch(() => {});
+  }, [id, esEdicion]);
+
+  useEffect(() => {
+    getUnidadesPaciente()
+      .then((r) => setUnidades({ admin: r.data.admin, lista: r.data.unidades || [] }))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!esEdicion) return;
@@ -227,9 +243,6 @@ export default function RenacedPacienteForm() {
       if (anio && anio.length > 4) val = `${anio.slice(0, 4)}-${mes}-${dia}`;
     }
     if (name === "curp") val = val.toUpperCase().replace(/[^A-Z0-9]/g, "");
-    if (name === "anios_estudio" && val !== "") {
-      val = String(Math.min(40, Math.max(0, parseInt(val, 10) || 0)));
-    }
     setForm((f) => {
       const next = { ...f, [name]: val };
       if (inicialesAuto && (name === "nombre" || name === "ap_pat" || name === "ap_mat")) {
@@ -291,13 +304,25 @@ export default function RenacedPacienteForm() {
     setError(null);
     setGuardando(true);
     try {
+      // El "firmado" depende del archivo: lo marca el servidor al subirlo, no el formulario.
+      const { tiene_aviso_privacidad, tiene_consentimiento, ...datos } = form;
+      let pacId = id;
       if (esEdicion) {
-        await updatePaciente(id, form);
-        navigate("/renaced/pacientes");
+        await updatePaciente(id, datos);
       } else {
-        await createPaciente(form);
-        setExito(true);
+        const r = await createPaciente({ ...datos, tiene_aviso_privacidad: false, tiene_consentimiento: false });
+        pacId = r.data.id;
       }
+      // Si falla una subida el paciente ya quedó guardado: se avisa cuál para subirla desde "Consentimientos".
+      const fallidos = [];
+      for (const tipo of ["aviso", "consentimiento"]) {
+        if (!archivos[tipo]) continue;
+        try { await subirConsentimiento(pacId, tipo, archivos[tipo]); }
+        catch { fallidos.push(tipo === "aviso" ? "el aviso de privacidad" : "el consentimiento informado"); }
+      }
+      setAvisoSubida(fallidos.length ? `No se pudo subir ${fallidos.join(" ni ")}. Súbelo desde el botón "Consentimientos" del paciente.` : "");
+      if (esEdicion && !fallidos.length) navigate("/renaced/pacientes");
+      else setExito(true);
     } catch (err) {
       setError(err.response?.data?.error || "Error al guardar");
     } finally {
@@ -405,7 +430,13 @@ export default function RenacedPacienteForm() {
                 min="1900-01-01"
                 max={hoyISO()}
               />
-              {errorFecha(form.fecha_nacimiento) && <span style={msgError}>{errorFecha(form.fecha_nacimiento)}</span>}
+              {errorFecha(form.fecha_nacimiento)
+                ? <span style={msgError}>{errorFecha(form.fecha_nacimiento)}</span>
+                : edadDetallada(form.fecha_nacimiento) && (
+                  <span style={{ fontSize: 12, color: "#475569", fontWeight: 600 }}>
+                    Edad: {edadDetallada(form.fecha_nacimiento).texto}
+                  </span>
+                )}
             </Campo>
             <Campo label="Estado de Nacimiento" name="estado_nacimiento">
               <select name="estado_nacimiento" value={form.estado_nacimiento} onChange={cambiar}>
@@ -475,19 +506,6 @@ export default function RenacedPacienteForm() {
                 ].map(([v,l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </Campo>
-            <Campo label="Años de estudio" name="anios_estudio">
-              <input
-                type="number"
-                name="anios_estudio"
-                value={form.anios_estudio}
-                onChange={cambiar}
-                min={0}
-                max={40}
-                step={1}
-                inputMode="numeric"
-                placeholder="Ej. 12"
-              />
-            </Campo>
             <Campo label="Nivel de Ingresos" name="nivel_ingresos_id">
               <select name="nivel_ingresos_id" value={form.nivel_ingresos_id} onChange={cambiar}>
                 <option value="">— Seleccionar —</option>
@@ -555,15 +573,25 @@ export default function RenacedPacienteForm() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16 }}>
             <Campo label="Teléfono(s)" name="telefonos" value={form.telefonos} onChange={cambiar} />
             <Campo label="Email" name="email" type="email" value={form.email} onChange={cambiar} />
-            <Campo label="Clave Establecimiento" name="establecimiento_cve">
-              <input
-                type="text"
-                name="establecimiento_cve"
-                value={form.establecimiento_cve}
-                onChange={cambiar}
-                style={{ fontFamily: "monospace" }}
-              />
-            </Campo>
+            {unidades.admin ? (
+              <Campo label="Clínica / Unidad" name="unidad_servicio_id">
+                <select name="unidad_servicio_id" value={form.unidad_servicio_id} onChange={cambiar}>
+                  <option value="">— Seleccionar —</option>
+                  {unidades.lista.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
+                </select>
+                {form.unidad_servicio_id && (
+                  <span style={{ fontSize: 12, color: "#64748b" }}>
+                    Clave establecimiento: <span style={{ fontFamily: "monospace" }}>
+                      {unidades.lista.find((u) => String(u.id) === String(form.unidad_servicio_id))?.establecimiento_cve || "—"}
+                    </span>
+                  </span>
+                )}
+              </Campo>
+            ) : unidades.lista[0] && (
+              <Campo label="Clínica / Unidad" name="unidad_servicio_id">
+                <input type="text" value={unidades.lista[0].nombre} disabled />
+              </Campo>
+            )}
           </div>
         </div>
 
@@ -572,25 +600,39 @@ export default function RenacedPacienteForm() {
           <h3 style={{ margin: "0 0 16px", fontSize: "0.9rem", color: "#6366f1" }}>
             Consentimientos
           </h3>
-          <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
-            <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
-              <input
-                type="checkbox"
-                name="tiene_aviso_privacidad"
-                checked={form.tiene_aviso_privacidad}
-                onChange={cambiar}
-              />
-              <span>Aviso de privacidad firmado</span>
-            </label>
-            <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
-              <input
-                type="checkbox"
-                name="tiene_consentimiento"
-                checked={form.tiene_consentimiento}
-                onChange={cambiar}
-              />
-              <span>Consentimiento informado firmado</span>
-            </label>
+          <p style={{ margin: "-8px 0 14px", fontSize: 12.5, color: "#64748b" }}>
+            Adjunta el PDF o la foto del documento firmado: al guardar queda marcado como firmado.
+          </p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 16 }}>
+            {[["aviso", "Aviso de privacidad firmado"], ["consentimiento", "Consentimiento informado firmado"]].map(([tipo, titulo]) => {
+              const elegido = archivos[tipo];
+              const previo = consentActual?.[tipo];
+              const estado = elegido ? `Se subirá: ${elegido.name}`
+                : previo?.disponible ? "Firmado · archivo cargado"
+                : previo?.firmado ? "Marcado como firmado, sin documento digitalizado"
+                : "Sin documento";
+              const ok = elegido || previo?.disponible;
+              return (
+                <div key={tipo} style={{ border: "1px solid #e2e8f0", borderRadius: 10, padding: 12 }}>
+                  <div style={{ fontWeight: 700, fontSize: 14, color: "#0f172a" }}>{titulo}</div>
+                  <div style={{ fontSize: 12.5, margin: "4px 0 10px", color: ok ? "#166534" : "#64748b", wordBreak: "break-word" }}>
+                    {ok ? "✓ " : ""}{estado}
+                  </div>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <label className="btn btn-outline btn-sm" style={{ cursor: "pointer" }}>
+                      {elegido || previo?.archivo ? "Cambiar archivo" : "Adjuntar archivo"}
+                      <input
+                        type="file" hidden accept="application/pdf,image/jpeg,image/png"
+                        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setArchivos((a) => ({ ...a, [tipo]: f })); }}
+                      />
+                    </label>
+                    {elegido && (
+                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => setArchivos((a) => ({ ...a, [tipo]: null }))}>Quitar</button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -655,8 +697,8 @@ export default function RenacedPacienteForm() {
 
       {exito && (
         <SuccessModal
-          titulo="Paciente registrado"
-          mensaje="El paciente se registró correctamente en RENACED."
+          titulo={esEdicion ? "Paciente actualizado" : "Paciente registrado"}
+          mensaje={`${esEdicion ? "El paciente se actualizó" : "El paciente se registró"} correctamente en RENACED.${avisoSubida ? " " + avisoSubida : ""}`}
           onClose={() => navigate("/renaced/pacientes")}
         />
       )}

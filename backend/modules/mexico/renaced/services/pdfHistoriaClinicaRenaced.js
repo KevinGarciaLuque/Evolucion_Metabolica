@@ -129,8 +129,14 @@ export function traducirHistoria(d) {
     const l = P.Hogar.split("\n").map((x) => x.trim()).filter(Boolean);
     r.paciente.calle_num = l[0] || "";
     if (l[1]) r.paciente.colonia = l[1];
-    const cp = l.map((x) => x.match(/^(.*?)\s*(\d{5})$/)).find(Boolean);
-    if (cp) { r.paciente.codigo_postal = cp[2]; const est = ESTADOS[norm(cp[1])]; if (est) r.paciente.estado_residencia = est; }
+    // Última línea: "Municipio, Estado 52763" (o solo "Estado 52763"). Se busca el estado dentro del texto.
+    const cp = [...l].reverse().map((x) => x.match(/^(.*?)\s*(\d{5})$/)).find(Boolean);
+    if (cp) {
+      r.paciente.codigo_postal = cp[2];
+      const partes = cp[1].split(",").map((x) => norm(x).replace(/[^a-z ]/g, "").trim()).filter(Boolean);
+      const clave = [...partes].reverse().find((x) => ESTADOS[x]) || Object.keys(ESTADOS).sort((a, b) => b.length - a.length).find((k) => norm(cp[1]).includes(k));
+      if (clave) r.paciente.estado_residencia = ESTADOS[clave];
+    }
   }
   const seg = norm(P.Seguro);
   if (seg) {

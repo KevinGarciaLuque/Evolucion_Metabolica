@@ -9,6 +9,7 @@ import {
   createPaciente,
   updatePaciente,
   checkCurp,
+  getUnidadesParaPaciente,
 } from "../controllers/pacientes.controller.js";
 
 const router = Router();
@@ -17,6 +18,7 @@ router.use(verificarToken, resolverTenantDB, resolverAlcanceClinica, verificarMo
 
 router.get("/",                 getPacientes);
 router.get("/check-curp/:curp", checkCurp);
+router.get("/unidades",         getUnidadesParaPaciente);
 router.get("/:id",              getPacienteById);
 router.post("/",      createPaciente);
 router.put("/:id",    updatePaciente);

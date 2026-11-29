@@ -28,8 +28,8 @@ export const buscarColonias = async (req, res) => {
       where.push("cp LIKE ?");
       params.push(`${q}%`);
     } else if (q) {
-      where.push("colonia LIKE ?");
-      params.push(`%${q}%`);
+      where.push("(colonia LIKE ? OR municipio LIKE ?)");
+      params.push(`%${q}%`, `%${q}%`);
     }
     const [rows] = await req.db.query(
       `SELECT colonia, cp, municipio, tipo_asenta

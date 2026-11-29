@@ -5,6 +5,7 @@ const BASE = "/renaced";
 // ── Pacientes ─────────────────────────────────────────────────────────────────
 export const getPacientes    = (params)  => api.get(`${BASE}/pacientes`, { params });
 export const getPaciente     = (id)      => api.get(`${BASE}/pacientes/${id}`);
+export const getUnidadesPaciente = ()    => api.get(`${BASE}/pacientes/unidades`);
 export const createPaciente  = (data)    => api.post(`${BASE}/pacientes`, data);
 export const updatePaciente  = (id, data) => api.put(`${BASE}/pacientes/${id}`, data);
 export const checkCurpPaciente = (curp, excludeId) => api.get(
