@@ -1,4 +1,5 @@
 import { LAB_CAMPOS } from "../components/HojaConsulta";
+import { nombrePaciente } from "../utils/perfiles";
 import GraficasMCG from "../components/GraficasMCG";
 import UltrasonidosPanel from "../components/UltrasonidosPanel";
 import AnalizandoOverlay, { conAnimacion, ANALISIS_LABORATORIO } from "../../../../shared/components/AnalizandoOverlay";
@@ -484,7 +485,7 @@ export default function RenacedPacienteDetalle() {
   if (!paciente) return <RenacedLayout><div className="card" style={{ color: "#dc2626" }}>Paciente no encontrado</div></RenacedLayout>;
 
   const p = paciente;
-  const nombreCompleto = `${p.nombre} ${p.ap_pat} ${p.ap_mat || ""}`.trim();
+  const nombreCompleto = nombrePaciente(p);
 
   const hba1cColor = (v) => {
     if (!v) return "#94a3b8";

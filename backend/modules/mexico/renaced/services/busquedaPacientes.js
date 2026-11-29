@@ -13,9 +13,12 @@ export function esErrorSinFulltext(err) {
   return err?.errno === ERR_SIN_FULLTEXT || err?.code === "ER_FT_MATCHING_KEY_NOT_FOUND";
 }
 
-export function condicionBusqueda(textoOriginal, { fulltext = true } = {}) {
+export function condicionBusqueda(textoOriginal, { fulltext = true, soloFolio = false } = {}) {
   const texto = String(textoOriginal || "").trim();
   if (!texto) return null;
+
+  // Perfiles sin identidad: solo folio exacto (no se busca por expediente, nombre ni CURP).
+  if (soloFolio) return { sql: " AND p.folio_renaced = ?", params: [parseInt(texto, 10) || 0] };
 
   if (/^\d+$/.test(texto)) {
     // Búsqueda puramente numérica: folio exacto (ej. "1" o "22" regresan solo ese paciente)

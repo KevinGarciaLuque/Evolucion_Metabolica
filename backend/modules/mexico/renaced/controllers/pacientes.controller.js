@@ -1,5 +1,18 @@
 import { asegurarEsquema } from "../utils/asegurarEsquema.js";
 import { condicionBusqueda, esErrorSinFulltext } from "../services/busquedaPacientes.js";
+import { unidadPermitida } from "../middlewares/scopeClinica.js";
+
+// Campos que identifican al paciente: los perfiles de consulta (nacional/estatal) no los reciben.
+const CAMPOS_IDENTIDAD = [
+  "expediente", "iniciales", "nombre", "ap_pat", "ap_mat", "curp", "fecha_nacimiento", "telefonos", "email",
+  "calle_num", "colonia", "codigo_postal", "municipio_nacimiento", "aviso_ruta", "consentimiento_ruta",
+];
+const sinIdentidadPaciente = (p) => {
+  const o = { ...p };
+  for (const k of CAMPOS_IDENTIDAD) if (k in o) o[k] = null;
+  o.identidad_oculta = true;
+  return o;
+};
 
 
 export const getPacientes = async (req, res) => {
@@ -12,12 +25,13 @@ export const getPacientes = async (req, res) => {
     const armar = (fulltext) => {
       let where = "WHERE 1=1";
       const params = [];
-      const cond = condicionBusqueda(busqueda, { fulltext });
+      // Sin identidad: solo se busca por folio (número); buscar por nombre o CURP revelaría si una persona está en el registro.
+      const cond = condicionBusqueda(busqueda, { fulltext, soloFolio: req.alcance.anonimo });
       if (cond) { where += cond.sql; params.push(...cond.params); }
     // El admin de país puede filtrar por cualquier clínica (drill-down); el resto
     // queda forzado a su propia unidad sin importar lo que envíe el cliente.
     if (!req.alcance.esAdmin) {
-      where += " AND p.unidad_servicio_id = ?";
+      where += " AND p.unidad_servicio_id IN (?)";
       params.push(req.alcance.unidadId);
     } else if (unidad_id) {
       where += " AND p.unidad_servicio_id = ?"; params.push(unidad_id);
@@ -68,7 +82,7 @@ export const getPacientes = async (req, res) => {
     }
     const { rows, total } = resultado;
 
-    res.json({ data: rows, total, page: pag, limit: lim });
+    res.json({ data: req.alcance.anonimo ? rows.map(sinIdentidadPaciente) : rows, total, page: pag, limit: lim });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Error al obtener pacientes" });
@@ -80,6 +94,7 @@ export const checkCurp = async (req, res) => {
     const curp = String(req.params.curp || "").toUpperCase().trim();
     const excludeId = req.query.exclude_id ? Number(req.query.exclude_id) : null;
     if (curp.length < 4) return res.json({ existe: false });
+    if (req.alcance.anonimo) return res.status(403).json({ error: "Tu perfil no puede consultar CURP" });
 
     const [[paciente]] = await req.db.query(
       `SELECT id, nombre, ap_pat, ap_mat, curp, unidad_servicio_id
@@ -93,7 +108,7 @@ export const checkCurp = async (req, res) => {
 
     // Si el CURP pertenece a otra clínica, no se revela identidad del paciente
     // a un investigador que no debería verla — solo que el CURP ya está en uso.
-    if (!req.alcance.esAdmin && paciente.unidad_servicio_id !== req.alcance.unidadId) {
+    if (!unidadPermitida(req.alcance, paciente.unidad_servicio_id)) {
       return res.json({ existe: true, paciente: { id: paciente.id, curp: paciente.curp } });
     }
     res.json({ existe: true, paciente });
@@ -118,7 +133,7 @@ export const getPacienteById = async (req, res) => {
       [id]
     );
     if (!paciente) return res.status(404).json({ error: "Paciente no encontrado" });
-    if (!req.alcance.esAdmin && paciente.unidad_servicio_id !== req.alcance.unidadId) {
+    if (!unidadPermitida(req.alcance, paciente.unidad_servicio_id)) {
       return res.status(403).json({ error: "No tienes acceso a pacientes de otra clínica" });
     }
 
@@ -133,7 +148,8 @@ export const getPacienteById = async (req, res) => {
       [id]
     );
 
-    res.json({ ...paciente, diagnostico: diagnostico[0] || null });
+    const ficha = { ...paciente, diagnostico: diagnostico[0] || null };
+    res.json(req.alcance.anonimo ? sinIdentidadPaciente(ficha) : ficha);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Error al obtener paciente" });
@@ -154,7 +170,7 @@ export const getUnidadesParaPaciente = async (req, res) => {
     if (!admin && !req.alcance.unidadId) return res.json({ admin: false, unidades: [] });
     const [unidades] = await req.db.query(
       `SELECT id, nombre, establecimiento_cve FROM unidad_servicio_salud
-       WHERE activo = 1 ${admin ? "" : "AND id = ?"} ORDER BY nombre`,
+       WHERE activo = 1 ${admin ? "" : "AND id IN (?)"} ORDER BY nombre`,
       admin ? [] : [req.alcance.unidadId]
     );
     res.json({ admin: !!admin, unidades });
@@ -257,7 +273,7 @@ export const updatePaciente = async (req, res) => {
 
     const [[actual]] = await conn.query("SELECT unidad_servicio_id FROM paciente WHERE id = ?", [id]);
     if (!actual) { conn.release(); return res.status(404).json({ error: "Paciente no encontrado" }); }
-    if (!req.alcance.esAdmin && actual.unidad_servicio_id !== req.alcance.unidadId) {
+    if (!unidadPermitida(req.alcance, actual.unidad_servicio_id)) {
       conn.release();
       return res.status(403).json({ error: "No tienes acceso a pacientes de otra clínica" });
     }

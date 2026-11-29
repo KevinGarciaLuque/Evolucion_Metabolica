@@ -81,3 +81,11 @@
   .pm-grid { grid-template-columns: 1fr; }
   .pm-filtros { flex-direction: column; }
 }
+
+/* Pestaña Roles (informativa) */
+.pm-roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.pm-rol { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; background: #fff; }
+.pm-rol header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.pm-rol dl { margin: 0; display: grid; gap: 6px; }
+.pm-rol dt { font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; color: #94a3b8; }
+.pm-rol dd { margin: 0; font-size: 13px; color: #334155; }

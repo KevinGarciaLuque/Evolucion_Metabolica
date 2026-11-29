@@ -4,7 +4,7 @@ import { obtenerResumen } from "../services/resumenCache.js";
 // con muchos registros). Nunca se llama por petición: resumenCache.js lo guarda
 // en la tabla resumen_dashboard y lo refresca en segundo plano.
 export const calcularResumen = async (db, { esAdmin, unidad_id }) => {
-    const filtro = unidad_id ? "WHERE p.unidad_servicio_id = ?" : "";
+    const filtro = unidad_id ? "WHERE p.unidad_servicio_id IN (?)" : "";
     const params = unidad_id ? [unidad_id] : [];
 
     // ── Totales básicos ─────────────────────────────────────────────────────
@@ -28,7 +28,7 @@ export const calcularResumen = async (db, { esAdmin, unidad_id }) => {
        FROM diagnostico d
        JOIN paciente p ON p.id = d.paciente_id
        JOIN cat_tipo_diabetes td ON td.id = d.tipo_diabetes_id
-       ${unidad_id ? "WHERE p.unidad_servicio_id = ?" : ""}
+       ${unidad_id ? "WHERE p.unidad_servicio_id IN (?)" : ""}
        GROUP BY td.id ORDER BY total DESC`,
       params
     );
@@ -46,7 +46,7 @@ export const calcularResumen = async (db, { esAdmin, unidad_id }) => {
                 ROW_NUMBER() OVER (PARTITION BY l.paciente_id ORDER BY l.fecha_muestra DESC) AS rn
          FROM laboratorio l
          JOIN paciente p ON p.id = l.paciente_id
-         WHERE l.hba1c IS NOT NULL ${unidad_id ? "AND p.unidad_servicio_id = ?" : ""}
+         WHERE l.hba1c IS NOT NULL ${unidad_id ? "AND p.unidad_servicio_id IN (?)" : ""}
        ) t WHERE rn = 1`,
       params
     );
@@ -60,7 +60,7 @@ export const calcularResumen = async (db, { esAdmin, unidad_id }) => {
          AND c.fecha_consulta >= DATE_SUB(NOW(), INTERVAL 6 MONTH)
        WHERE p.estatus_id = 1
          AND c.paciente_id IS NULL
-         ${unidad_id ? "AND p.unidad_servicio_id = ?" : ""}`,
+         ${unidad_id ? "AND p.unidad_servicio_id IN (?)" : ""}`,
       params
     );
 
@@ -73,7 +73,7 @@ export const calcularResumen = async (db, { esAdmin, unidad_id }) => {
         SUM(tipo = 'HOSPITALIZACION')     AS hospitalizaciones
        FROM evento ev
        JOIN paciente p ON p.id = ev.paciente_id
-       ${unidad_id ? "WHERE p.unidad_servicio_id = ?" : ""}`,
+       ${unidad_id ? "WHERE p.unidad_servicio_id IN (?)" : ""}`,
       params
     );
 
@@ -116,7 +116,7 @@ export const calcularResumen = async (db, { esAdmin, unidad_id }) => {
        FROM diagnostico d
        JOIN paciente p ON p.id = d.paciente_id
        WHERE edad_diagnostico IS NOT NULL
-         ${unidad_id ? "AND p.unidad_servicio_id = ?" : ""}
+         ${unidad_id ? "AND p.unidad_servicio_id IN (?)" : ""}
        GROUP BY rango ORDER BY orden`,
       params
     );
@@ -128,7 +128,7 @@ export const calcularResumen = async (db, { esAdmin, unidad_id }) => {
               COUNT(*) AS n
        FROM paciente p
        WHERE fecha_alta >= DATE_SUB(NOW(), INTERVAL 12 MONTH)
-         ${unidad_id ? "AND p.unidad_servicio_id = ?" : ""}
+         ${unidad_id ? "AND p.unidad_servicio_id IN (?)" : ""}
        GROUP BY mes ORDER BY mes`,
       params
     );
@@ -151,7 +151,7 @@ export const calcularResumen = async (db, { esAdmin, unidad_id }) => {
        FROM laboratorio l
        JOIN paciente p ON p.id = l.paciente_id
        WHERE l.hba1c IS NOT NULL
-         ${unidad_id ? "AND p.unidad_servicio_id = ?" : ""}
+         ${unidad_id ? "AND p.unidad_servicio_id IN (?)" : ""}
        ORDER BY l.fecha_muestra DESC LIMIT 8`,
       params
     );
@@ -176,6 +176,10 @@ export const getResumen = async (req, res) => {
     const esAdmin = req.alcance.esAdmin;
     const unidad_id = esAdmin ? (req.query.unidad_id || null) : req.alcance.unidadId;
     const resumen = await obtenerResumen(req.db, { esAdmin, unidad_id, forzar: req.query.actualizar === "1", calcular: calcularResumen });
+    // El resumen se guarda en caché compartida: la identidad se oculta al responder, no al calcular.
+    if (req.alcance.anonimo && Array.isArray(resumen.hba1c_recientes)) {
+      return res.json({ ...resumen, hba1c_recientes: resumen.hba1c_recientes.map((r) => ({ ...r, nombre: `Paciente ${r.paciente_id}`, ap_pat: `#${r.paciente_id}` })) });
+    }
     res.json(resumen);
   } catch (err) {
     console.error(err);

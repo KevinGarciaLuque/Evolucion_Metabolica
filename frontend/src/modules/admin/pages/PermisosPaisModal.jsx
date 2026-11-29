@@ -3,9 +3,9 @@ import FlagIcon from "../../../shared/components/FlagIcon";
 import { updateTenant, getUsuariosTenant, actualizarPermisosUsuarioTenant } from "../api/adminApi";
 import {
   HiOutlineGlobeAmericas, HiOutlineUsers, HiOutlineMagnifyingGlass, HiOutlineLockClosed,
-  HiOutlineShieldCheck, HiChevronDown, HiOutlineXMark,
+  HiOutlineShieldCheck, HiChevronDown, HiOutlineXMark, HiOutlineIdentification,
 } from "react-icons/hi2";
-import { catalogoModulos, agruparModulos, PERFIL_LABELS } from "./permisosCatalogo";
+import { catalogoModulos, agruparModulos, PERFIL_LABELS, ROLES_RENACED } from "./permisosCatalogo";
 import "./PermisosPaisModal.css";
 
 const POR_PAGINA = 25;
@@ -168,13 +168,46 @@ export default function PermisosPaisModal({ tenant, onClose, onGuardado }) {
             <HiOutlineUsers size={15} /> Usuarios {usuarios.length > 0 && <span className="pm-count">{usuarios.length}</span>}
             {usuariosSucios.length > 0 && <i className="pm-dot" title="Cambios sin guardar" />}
           </button>
+          {tenant.codigo !== "hn" && (
+            <button role="tab" aria-selected={tab === "roles"} className={tab === "roles" ? "on" : ""} onClick={() => setTab("roles")}>
+              <HiOutlineIdentification size={15} /> Roles
+            </button>
+          )}
         </div>
 
         {aviso && <div className={`pm-aviso ${aviso.tipo}`} role="status">{aviso.texto}</div>}
 
         {/* Cuerpo */}
         <div className="pm-body">
-          {tab === "pais" ? (
+          {tab === "roles" ? (
+            <>
+              <p className="pm-sub" style={{ margin: "0 0 12px" }}>
+                Roles de RENACED México y su equivalencia con los niveles del sistema anterior. Es informativo: el alcance de cada rol lo aplica el servidor.
+                Los módulos que ve cada usuario se ajustan en las otras pestañas.
+              </p>
+              <div className="pm-roles">
+                {ROLES_RENACED.map((r) => (
+                  <article key={r.id} className="pm-rol">
+                    <header>
+                      <strong>{r.nombre}</strong>
+                      <span className="pm-badge">{r.antiguo}</span>
+                    </header>
+                    <dl>
+                      <div><dt>Qué ve</dt><dd>{r.alcance}</dd></div>
+                      <div><dt>Identidad del paciente</dt><dd>{r.identidad}</dd></div>
+                      <div><dt>Qué puede hacer</dt><dd>{r.escritura}</dd></div>
+                      {r.gestion !== "—" && <div><dt>Administración</dt><dd>{r.gestion}</dd></div>}
+                      {r.menuAntiguo && <div><dt>Menú en el sistema anterior</dt><dd>{r.menuAntiguo}</dd></div>}
+                    </dl>
+                  </article>
+                ))}
+              </div>
+              <div className="pm-nota" style={{ marginTop: 14 }}>
+                <HiOutlineShieldCheck size={16} />
+                <span>Las cuentas <strong>Nacional</strong> y <strong>Estatal</strong> del sistema anterior se migran como <strong>Consulta nacional</strong> y <strong>Consulta estatal</strong>; las de <strong>Unidad Médica</strong>, como Médico, Asistente o Administrador de Clínica.</span>
+              </div>
+            </>
+          ) : tab === "pais" ? (
             <>
               <div className="pm-resumen">
                 <div>
@@ -288,7 +321,7 @@ export default function PermisosPaisModal({ tenant, onClose, onGuardado }) {
           <span className="pm-sub">{haySinGuardar ? "Tienes cambios sin guardar." : "Todo guardado."}</span>
           <span style={{ flex: 1 }} />
           <button type="button" className="btn btn-outline" onClick={cerrar}>Cerrar</button>
-          {tab === "pais" ? (
+          {tab === "roles" ? null : tab === "pais" ? (
             <button type="button" className="btn btn-primary" disabled={!paisSucio || guardandoPais} onClick={guardarPais}>
               {guardandoPais ? "Guardando…" : "Guardar módulos del país"}
             </button>

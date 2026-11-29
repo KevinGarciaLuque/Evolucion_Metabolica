@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { nombrePaciente } from "../utils/perfiles";
 import { hoyISO } from "../../../../shared/utils/zonaHoraria";
 import EncabezadoPaciente, { EnlaceEncabezado } from "../components/EncabezadoPaciente";
 import { useParams, Link } from "react-router-dom";
@@ -360,7 +361,7 @@ export default function RenacedConsultasClinical() {
   if (!paciente) return <RenacedLayout><div className="card" style={{ color: "#dc2626" }}>Paciente no encontrado</div></RenacedLayout>;
 
   const p = paciente;
-  const nombreCompleto = `${p.nombre} ${p.ap_pat} ${p.ap_mat || ""}`.trim();
+  const nombreCompleto = nombrePaciente(p);
   const dmC = DM_COLOR[p.diagnostico?.tipo_diabetes] || { bg: "#f1f5f9", color: "#475569" };
   const tipoDM5 = String(p.diagnostico?.tipo_diabetes_id) === "4";
   // Primera consulta / sin diagnóstico: la Ficha del paciente va antes que "Consulta de hoy"

@@ -14,6 +14,8 @@ const COLUMNAS = [
   ["unidad_servicio_salud", "zona_horaria", "VARCHAR(64) DEFAULT NULL"], // zona horaria propia de la clínica
   // Permiso que el Super Admin da (o quita) a un Administrador para ver/gestionar Clínicas y Usuarios. Apagado por defecto.
   ["usuario",          "gestiona_cuentas", "TINYINT(1) NOT NULL DEFAULT 0"],
+  // Estado (clave INEGI "09") al que se limita el perfil Consulta estatal (perfil 8).
+  ["usuario",          "estado_cve", "VARCHAR(2) DEFAULT NULL"],
   ["paciente",         "anios_estudio", "TINYINT UNSIGNED DEFAULT NULL"],
   ["paciente",         "aviso_ruta",          "VARCHAR(255) DEFAULT NULL"],
   ["paciente",         "consentimiento_ruta", "VARCHAR(255) DEFAULT NULL"],
@@ -156,6 +158,10 @@ export async function asegurarEsquema(pool, dbKey, forzar = false) {
     // Consulta nacional: ve todas las clínicas del país, solo lectura, sin administrar.
     await pool.query(
       "INSERT IGNORE INTO perfil (id, nombre, nivel) VALUES (7, 'Consulta nacional', 3)"
+    );
+    // Consulta estatal: como el perfil ESTATAL del sistema anterior; solo lectura, solo su estado, sin identidad del paciente.
+    await pool.query(
+      "INSERT IGNORE INTO perfil (id, nombre, nivel) VALUES (8, 'Consulta estatal', 3)"
     );
   }
 

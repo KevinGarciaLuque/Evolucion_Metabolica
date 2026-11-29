@@ -34,7 +34,7 @@ const SQL_PACIENTES = (scoped) => `
   FROM paciente p
   LEFT JOIN cat_paciente_estatus pe ON pe.id = p.estatus_id
   LEFT JOIN unidad_servicio_salud u ON u.id = p.unidad_servicio_id
-  WHERE p.id > ? ${scoped ? "AND p.unidad_servicio_id = ?" : ""}
+  WHERE p.id > ? ${scoped ? "AND p.unidad_servicio_id IN (?)" : ""}
   ORDER BY p.id LIMIT ${BLOQUE}`;
 
 // Último diagnóstico (por fecha_captura) de los pacientes del bloque
@@ -51,12 +51,22 @@ async function diagnosticosDe(db, ids) {
   return m;
 }
 
-async function* bloquesPacientes(db, unidadId) {
+// Perfiles sin identidad (consulta nacional/estatal): se exporta sin nombre, CURP, contacto ni domicilio.
+const IDENTIDAD = ["expediente", "ap_pat", "ap_mat", "fecha_nacimiento", "curp", "colonia", "calle_num", "codigo_postal", "telefonos", "email"];
+function ocultarIdentidad(rows) {
+  for (const p of rows) {
+    for (const k of IDENTIDAD) p[k] = null;
+    p.nombre = `Paciente ${p.id}`;
+  }
+}
+
+async function* bloquesPacientes(db, unidadId, anonimo = false) {
   let ultimo = 0;
   for (;;) {
     const [rows] = await db.query(SQL_PACIENTES(!!unidadId), unidadId ? [ultimo, unidadId] : [ultimo]);
     if (!rows.length) return;
     ultimo = rows[rows.length - 1].id;
+    if (anonimo) ocultarIdentidad(rows);
     yield rows;
     if (rows.length < BLOQUE) return;
   }
@@ -101,11 +111,11 @@ const csvCelda = (v) => {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
-export async function exportarCSVStream(db, unidadId, res) {
+export async function exportarCSVStream(db, unidadId, res, anonimo = false) {
   const cols = ["expediente", "ap_pat", "ap_mat", "nombre", "sexo", "fecha_nacimiento", "edad", "curp", "estado_residencia",
     "telefonos", "email", "establecimiento_cve", "tipo_diabetes", "fecha_diagnostico", "aviso_privacidad", "consentimiento", "estatus"];
   res.write("﻿" + cols.join(",") + "\r\n");
-  for await (const bloque of bloquesPacientes(db, unidadId)) {
+  for await (const bloque of bloquesPacientes(db, unidadId, anonimo)) {
     const diag = await diagnosticosDe(db, bloque.map((p) => p.id));
     let chunk = "";
     for (const p of bloque) {
@@ -141,7 +151,7 @@ function limpiarViejos() {
   }
 }
 
-export function iniciarExcel({ db, unidadId, usuarioId }) {
+export function iniciarExcel({ db, unidadId, usuarioId, anonimo = false }) {
   limpiarViejos();
   const id = crypto.randomUUID();
   fs.mkdirSync(dirExports, { recursive: true });
@@ -158,7 +168,7 @@ export function iniciarExcel({ db, unidadId, usuarioId }) {
         const ws = wb.addWorksheet(nombre);
         ws.addRow(columnas).commit();
         let n = 0;
-        for await (const bloque of bloquesPacientes(db, unidadId)) {
+        for await (const bloque of bloquesPacientes(db, unidadId, anonimo)) {
           const filas = await generarFilas(bloque);
           for (const f of filas) {
             if (n >= MAX_FILAS_HOJA) { t.nota = `La hoja ${nombre} se recortó en ${MAX_FILAS_HOJA} filas (límite de Excel). Usa el CSV para el total.`; break; }

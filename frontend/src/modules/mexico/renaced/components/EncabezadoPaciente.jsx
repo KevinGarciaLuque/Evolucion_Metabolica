@@ -23,7 +23,7 @@ export function BotonEncabezado({ onClick, variante = "suave", children }) {
 export default function EncabezadoPaciente({ nombre, sexo, tipoDiabetes, colorTipo, fechaNacimiento, expediente, curp, acciones }) {
   const edad = edadDetallada(String(fechaNacimiento || "").slice(0, 10));
   const color = colorTipo || { bg: "#ede9fe", color: "#6d28d9" };
-  const iniciales = String(nombre || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+  const iniciales = /^Paciente \d/.test(String(nombre)) ? "#" : String(nombre || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   const chip = { borderRadius: 20, padding: "3px 11px", fontSize: 12, fontWeight: 600 };
 
   return (

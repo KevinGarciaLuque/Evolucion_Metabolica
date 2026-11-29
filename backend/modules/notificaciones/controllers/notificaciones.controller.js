@@ -1,5 +1,6 @@
 import pool from "../../honduras/saapd/config/db.js";
 import { getTenantPool } from "../../mexico/renaced/config/db.js";
+import { calcularAlcance } from "../../mexico/renaced/middlewares/scopeClinica.js";
 
 // Sirve a los dos mundos (Evolución Metabólica y RENACED): el token decide de
 // dónde salen los datos. Las tablas `avisos` y `novedades` viven en la base
@@ -74,22 +75,31 @@ async function altoRiesgoEM(u) {
   return { rows: rows.slice(0, 15), total: rows.length };
 }
 
-async function altoRiesgoRenaced(db) {
+// En RENACED cada usuario solo ve a los pacientes de su alcance (su clínica, o su estado en el perfil estatal);
+// los perfiles de consulta (nacional/estatal) ven "Paciente <folio>" en lugar del nombre.
+function parteRenaced(alcance) {
+  const nombre = alcance.anonimo ? "CONCAT('Paciente ', p.folio_renaced)" : "CONCAT_WS(' ', p.nombre, p.ap_pat)";
+  const filtro = alcance.esAdmin ? "" : " AND p.unidad_servicio_id IN (?)";
+  const params = alcance.esAdmin ? [] : [alcance.unidadId];
+  return { nombre, filtro, params };
+}
+
+async function altoRiesgoRenaced(db, alcance) {
+  const { nombre, filtro, params } = parteRenaced(alcance);
   if (await existeTabla(db, "alerta_riesgo")) {
+    const base = `FROM alerta_riesgo ar JOIN paciente p ON p.id = ar.paciente_id WHERE 1=1${filtro}`;
     const [rows] = await db.query(
-      `SELECT p.id AS paciente_id, CONCAT_WS(' ', p.nombre, p.ap_pat) AS nombre, ar.fecha, ar.tir, ar.tbr
-         FROM alerta_riesgo ar JOIN paciente p ON p.id = ar.paciente_id
-        ORDER BY ar.fecha DESC LIMIT 15`);
-    const [[{ total }]] = await db.query("SELECT COUNT(*) AS total FROM alerta_riesgo");
+      `SELECT p.id AS paciente_id, ${nombre} AS nombre, ar.fecha, ar.tir, ar.tbr ${base} ORDER BY ar.fecha DESC LIMIT 15`, params);
+    const [[{ total }]] = await db.query(`SELECT COUNT(*) AS total ${base}`, params);
     return { rows, total };
   }
   const [rows] = await db.query(
-    `SELECT p.id AS paciente_id, CONCAT_WS(' ', p.nombre, p.ap_pat) AS nombre, e.fecha, e.tir, e.tbr
+    `SELECT p.id AS paciente_id, ${nombre} AS nombre, e.fecha, e.tir, e.tbr
        FROM paciente p
        JOIN escaneo_mcg e ON e.id = (SELECT e2.id FROM escaneo_mcg e2 WHERE e2.paciente_id = p.id
                                      ORDER BY e2.fecha DESC, e2.id DESC LIMIT 1)
-      WHERE e.clasificacion = 'ALTO_RIESGO'
-      ORDER BY e.fecha DESC LIMIT 100`);
+      WHERE e.clasificacion = 'ALTO_RIESGO'${filtro}
+      ORDER BY e.fecha DESC LIMIT 100`, params);
   return { rows: rows.slice(0, 15), total: rows.length };
 }
 
@@ -104,6 +114,15 @@ export async function obtenerNotificaciones(req, res) {
 
   try { await asegurarTablas(); } catch (e) { console.error("Notificaciones (tablas):", e.message); }
 
+  // Alcance del usuario RENACED (clínica / estado / identidad visible). Sin alcance válido no se listan pacientes.
+  let alcanceRenaced = null;
+  if (esRenaced) {
+    try {
+      const a = await calcularAlcance(getTenantPool(u.db_name, u.db_host), u);
+      alcanceRenaced = a.sinAcceso ? null : a;
+    } catch (e) { console.error("Notificaciones (alcance):", e.message); }
+  }
+
   // 1) Avisos del Super Admin
   await intentar(async () => {
     const [rows] = await pool.query(
@@ -117,8 +136,9 @@ export async function obtenerNotificaciones(req, res) {
 
   // 2) Pacientes en alto riesgo (último análisis/escaneo)
   await intentar(async () => {
+    if (esRenaced && !alcanceRenaced) return;
     const { rows, total } = esRenaced
-      ? await altoRiesgoRenaced(getTenantPool(u.db_name, u.db_host))
+      ? await altoRiesgoRenaced(getTenantPool(u.db_name, u.db_host), alcanceRenaced)
       : await altoRiesgoEM(u);
     for (const r of rows) {
       items.push({
@@ -134,12 +154,14 @@ export async function obtenerNotificaciones(req, res) {
 
   // 3) Escaneos / análisis MCG recientes (últimos 7 días)
   await intentar(async () => {
+    if (esRenaced && !alcanceRenaced) return;
+    const pr = esRenaced ? parteRenaced(alcanceRenaced) : null;
     const [rows] = esRenaced
       ? await getTenantPool(u.db_name, u.db_host).query(
-          `SELECT e.id, e.paciente_id, e.fecha, e.clasificacion, CONCAT_WS(' ', p.nombre, p.ap_pat) AS nombre
+          `SELECT e.id, e.paciente_id, e.fecha, e.clasificacion, ${pr.nombre} AS nombre
              FROM escaneo_mcg e JOIN paciente p ON p.id = e.paciente_id
-            WHERE e.creado_en >= DATE_SUB(NOW(), INTERVAL 7 DAY)
-            ORDER BY e.creado_en DESC LIMIT 8`)
+            WHERE e.creado_en >= DATE_SUB(NOW(), INTERVAL 7 DAY)${pr.filtro}
+            ORDER BY e.creado_en DESC LIMIT 8`, pr.params)
       : await pool.query(
           `SELECT a.id, a.paciente_id, a.fecha, a.clasificacion, p.nombre
              FROM analisis a JOIN pacientes p ON p.id = a.paciente_id

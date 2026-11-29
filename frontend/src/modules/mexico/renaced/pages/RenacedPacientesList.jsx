@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { nombrePaciente, esPerfilConsulta } from "../utils/perfiles";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import RenacedLayout from "../components/RenacedLayout";
 import FlagIcon from "../../../../shared/components/FlagIcon";
@@ -112,7 +113,7 @@ export default function RenacedPacientesList() {
             <HiOutlineMagnifyingGlass size={16} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "#94a3b8" }} />
             <input
               type="text"
-              placeholder="Buscar por nombre, apellido, CURP, expediente o folio…"
+              placeholder={esPerfilConsulta(usuario?.perfil_id) ? "Buscar por folio…" : "Buscar por nombre, apellido, CURP, expediente o folio…"}
               value={inputBusqueda}
               onChange={(e) => setInputBusqueda(e.target.value)}
               style={{ paddingLeft: 34, width: "100%", boxSizing: "border-box" }}
@@ -183,7 +184,7 @@ export default function RenacedPacientesList() {
                         to={`/renaced/pacientes/${p.id}`}
                         style={{ fontWeight: 600, color: "#0f172a", textDecoration: "none" }}
                       >
-                        {p.nombre} {p.ap_pat} {p.ap_mat || ""}
+                        {nombrePaciente(p)}
                       </Link>
                     </td>
                     <td className="hide-mobile" style={{ fontFamily: "monospace", fontSize: 11, color: "#64748b" }}>

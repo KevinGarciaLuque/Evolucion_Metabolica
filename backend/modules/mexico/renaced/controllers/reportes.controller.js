@@ -2,6 +2,7 @@ import PDFDocument from "pdfkit";
 import { zonaDeUsuario } from "../utils/zonaClinica.js";
 import { exportarCSVStream, iniciarExcel, obtenerTrabajo, trabajosActivos } from "../services/exportacion.js";
 import { hoyEn, fechaLargaEn } from "../../../../shared/utils/zonaHoraria.js";
+import { unidadPermitida } from "../middlewares/scopeClinica.js";
 
 // "Hoy" según la zona horaria del país del usuario (no la del servidor, que está en UTC)
 const zonaDe = (req) => zonaDeUsuario(req.db, req.usuario);
@@ -16,7 +17,7 @@ export const iniciarExportExcel = async (req, res) => {
   if (trabajosActivos() >= 2) {
     return res.status(429).json({ error: "Hay varias exportaciones en curso. Intenta de nuevo en un minuto." });
   }
-  const t = iniciarExcel({ db: req.db, unidadId: unidadDe(req), usuarioId: req.usuario.id });
+  const t = iniciarExcel({ db: req.db, unidadId: unidadDe(req), usuarioId: req.usuario.id, anonimo: !!req.alcance.anonimo });
   res.status(202).json({ id: t.id });
 };
 
@@ -47,7 +48,7 @@ export const exportarCSV = async (req, res) => {
     const fecha = hoyEn(await zonaDe(req));
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
     res.setHeader("Content-Disposition", `attachment; filename="RENACED_Mexico_${fecha}.csv"`);
-    await exportarCSVStream(req.db, unidadDe(req), res);
+    await exportarCSVStream(req.db, unidadDe(req), res, !!req.alcance.anonimo);
   } catch (err) {
     console.error(err);
     if (!res.headersSent) res.status(500).json({ error: "Error al generar CSV" });
@@ -68,14 +69,14 @@ async function generarReportePDF(req, res, { unidadId, nombreClinica }) {
              SUM(estatus_id = 1) AS activos,
              ROUND(AVG(TIMESTAMPDIFF(YEAR, fecha_nacimiento, CURDATE())), 1) AS edad_promedio
       FROM paciente
-      ${scoped ? "WHERE unidad_servicio_id = ?" : ""}
+      ${scoped ? "WHERE unidad_servicio_id IN (?)" : ""}
     `, scoped ? [unidadId] : []);
 
     const [por_tipo] = await req.db.query(`
       SELECT td.descripcion AS tipo, COUNT(*) AS total
       FROM diagnostico d
       JOIN cat_tipo_diabetes td ON td.id = d.tipo_diabetes_id
-      ${scoped ? "JOIN paciente p ON p.id = d.paciente_id WHERE p.unidad_servicio_id = ?" : ""}
+      ${scoped ? "JOIN paciente p ON p.id = d.paciente_id WHERE p.unidad_servicio_id IN (?)" : ""}
       GROUP BY td.id ORDER BY total DESC
     `, scoped ? [unidadId] : []);
 
@@ -90,7 +91,7 @@ async function generarReportePDF(req, res, { unidadId, nombreClinica }) {
       ${scoped ? "JOIN paciente p ON p.id = l.paciente_id" : ""}
       WHERE l.id IN (SELECT MAX(id) FROM laboratorio GROUP BY paciente_id)
         AND hba1c IS NOT NULL
-        ${scoped ? "AND p.unidad_servicio_id = ?" : ""}
+        ${scoped ? "AND p.unidad_servicio_id IN (?)" : ""}
     `, scoped ? [unidadId] : []);
 
     const [complicaciones] = await req.db.query(`
@@ -102,7 +103,7 @@ async function generarReportePDF(req, res, { unidadId, nombreClinica }) {
         COUNT(enf_cardiovascular_id) AS con_cardiovascular,
         COUNT(DISTINCT paciente_id) AS total_evaluados
       FROM evaluacion ev
-      ${scoped ? "JOIN paciente p ON p.id = ev.paciente_id WHERE p.unidad_servicio_id = ?" : ""}
+      ${scoped ? "JOIN paciente p ON p.id = ev.paciente_id WHERE p.unidad_servicio_id IN (?)" : ""}
     `, scoped ? [unidadId] : []);
     const comp = complicaciones[0];
 
@@ -216,7 +217,9 @@ async function generarReportePDF(req, res, { unidadId, nombreClinica }) {
 export const exportarPDF = async (req, res) => {
   const unidadId = req.alcance.esAdmin ? null : req.alcance.unidadId;
   let nombreClinica = null;
-  if (unidadId) {
+  if (Array.isArray(unidadId)) {
+    nombreClinica = "Estado"; // perfil estatal: varias clínicas
+  } else if (unidadId) {
     const [[clinica]] = await req.db.query("SELECT nombre FROM unidad_servicio_salud WHERE id = ?", [unidadId]);
     nombreClinica = clinica?.nombre || null;
   }
@@ -233,7 +236,7 @@ export const exportarReporteClinica = async (req, res) => {
     if (!Number.isInteger(unidadId) || unidadId <= 0) {
       return res.status(400).json({ error: "unidad_id inválido" });
     }
-    if (!req.alcance.esAdmin && unidadId !== req.alcance.unidadId) {
+    if (!unidadPermitida(req.alcance, unidadId)) {
       return res.status(403).json({ error: "No tienes acceso al reporte de otra clínica" });
     }
 

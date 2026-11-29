@@ -5,6 +5,7 @@ import { useRenacedAuth } from "../context/RenacedAuthContext";
 import {
   getUsuarioRenaced, createUsuarioRenaced, updateUsuarioRenaced, getClinicasRenaced, getMedicosCatalogo } from "../api/renacedApi";
 
+import { ESTADOS_INEGI } from "../utils/perfiles";
 const PERFILES_BASE = [
   { id: 5, label: "Investigador de Clínica" },
   { id: 2, label: "Médico" },
@@ -12,7 +13,8 @@ const PERFILES_BASE = [
   { id: 4, label: "Enfermera" },
 ];
 const PERFIL_ADMIN_CLINICA = { id: 6, label: "Administrador de Clínica" };
-const PERFIL_CONSULTA = { id: 7, label: "Consulta nacional (solo lectura, todas las clínicas)" };
+const PERFIL_CONSULTA = { id: 7, label: "Consulta nacional (solo lectura, todo el país, sin identidad del paciente)" };
+const PERFIL_ESTATAL = { id: 8, label: "Consulta estatal (solo lectura, un estado, sin identidad del paciente)" };
 // Solo el Super Admin (sesión de impersonación) puede ascender a alguien a
 // Administrador del país — evita que un admin normal se auto-otorgue más acceso.
 const PERFIL_ADMIN = { id: 1, label: "Administrador" };
@@ -24,6 +26,7 @@ const INITIAL = {
   password: "",
   perfil_id: 2,
   unidad_servicio_id: "",
+  estado_cve: "",
   recurso_humano_curp: "",
   activo: 1,
   gestiona_cuentas: 0,
@@ -47,9 +50,10 @@ export default function RenacedUsuarioForm() {
   // Administrador de Clínica: solo crea personal de su clínica (sin administradores).
   const esAdminClinica = sesion?.perfil_id === 6 && !esSuperAdmin;
   const PERFILES = esAdminClinica ? PERFILES_BASE
-    : esSuperAdmin ? [PERFIL_ADMIN, PERFIL_ADMIN_CLINICA, PERFIL_CONSULTA, ...PERFILES_BASE]
-    : [PERFIL_ADMIN_CLINICA, PERFIL_CONSULTA, ...PERFILES_BASE];
-  const esAdministrador = [1, 7].includes(Number(form.perfil_id)); // no se asignan a una clínica
+    : esSuperAdmin ? [PERFIL_ADMIN, PERFIL_ADMIN_CLINICA, PERFIL_CONSULTA, PERFIL_ESTATAL, ...PERFILES_BASE]
+    : [PERFIL_ADMIN_CLINICA, PERFIL_CONSULTA, PERFIL_ESTATAL, ...PERFILES_BASE];
+  const esAdministrador = [1, 7, 8].includes(Number(form.perfil_id)); // no se asignan a una clínica
+  const esEstatal = Number(form.perfil_id) === 8;
 
   useEffect(() => {
     getMedicosCatalogo().then((r) => setMedicos(r.data)).catch(() => setMedicos([]));
@@ -74,6 +78,7 @@ export default function RenacedUsuarioForm() {
           password: "",
           perfil_id: u.perfil_id,
           unidad_servicio_id: u.unidad_servicio_id || "",
+          estado_cve: u.estado_cve || "",
           recurso_humano_curp: u.recurso_humano_curp || "",
           activo: u.activo,
           gestiona_cuentas: u.gestiona_cuentas ? 1 : 0,
@@ -101,6 +106,10 @@ export default function RenacedUsuarioForm() {
       setError("La contraseña es requerida al crear un usuario");
       return;
     }
+    if (esEstatal && !form.estado_cve) {
+      setError("Selecciona el estado del perfil Consulta estatal");
+      return;
+    }
     if (!esAdministrador && !esAdminClinica && !form.unidad_servicio_id) {
       setError("Debes asignar una clínica al usuario");
       return;
@@ -108,6 +117,7 @@ export default function RenacedUsuarioForm() {
 
     const payload = { ...form };
     if (esAdministrador) payload.unidad_servicio_id = null;
+    if (!esEstatal) delete payload.estado_cve;
     if (!payload.password) delete payload.password;
     if (!payload.email) delete payload.email;
 
@@ -254,9 +264,26 @@ export default function RenacedUsuarioForm() {
               </p>
             </div>
 
-            {esAdministrador ? (
+            {esEstatal ? (
+              <div>
+                <label className="form-label">Estado *</label>
+                <select
+                  name="estado_cve"
+                  value={form.estado_cve}
+                  onChange={(e) => setForm((f) => ({ ...f, estado_cve: e.target.value }))}
+                  required
+                >
+                  <option value="">Selecciona un estado…</option>
+                  {ESTADOS_INEGI.map(([cve, nombre]) => <option key={cve} value={cve}>{nombre}</option>)}
+                </select>
+                <p style={{ fontSize: 12, color: "#94a3b8", marginTop: 4 }}>
+                  Solo verá (en solo lectura y sin nombre del paciente) las clínicas de este estado.
+                </p>
+              </div>
+            ) : esAdministrador ? (
               <p style={{ fontSize: 13, color: "#64748b", margin: 0, background: "#f8fafc", padding: "10px 14px", borderRadius: 8 }}>
                 Este perfil ve todas las clínicas del país — no se asigna a ninguna en particular.
+                {Number(form.perfil_id) === 7 && " No ve el nombre ni los datos que identifican al paciente."}
               </p>
             ) : esAdminClinica ? (
               <p style={{ fontSize: 13, color: "#64748b", margin: 0, background: "#f8fafc", padding: "10px 14px", borderRadius: 8 }}>

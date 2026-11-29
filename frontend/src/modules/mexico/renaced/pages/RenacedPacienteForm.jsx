@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { hoyISO } from "../../../../shared/utils/zonaHoraria";
 import { edadDetallada } from "../../../../shared/utils/edad";
+import { FiUploadCloud, FiCheckCircle } from "react-icons/fi";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import RenacedLayout from "../components/RenacedLayout";
 import FlagIcon from "../../../../shared/components/FlagIcon";
@@ -612,24 +613,43 @@ export default function RenacedPacienteForm() {
                 : previo?.firmado ? "Marcado como firmado, sin documento digitalizado"
                 : "Sin documento";
               const ok = elegido || previo?.disponible;
+              const color = ok ? "#16a34a" : "#6366f1";
               return (
-                <div key={tipo} style={{ border: "1px solid #e2e8f0", borderRadius: 10, padding: 12 }}>
+                <div key={tipo} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   <div style={{ fontWeight: 700, fontSize: 14, color: "#0f172a" }}>{titulo}</div>
-                  <div style={{ fontSize: 12.5, margin: "4px 0 10px", color: ok ? "#166534" : "#64748b", wordBreak: "break-word" }}>
-                    {ok ? "✓ " : ""}{estado}
-                  </div>
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <label className="btn btn-outline btn-sm" style={{ cursor: "pointer" }}>
-                      {elegido || previo?.archivo ? "Cambiar archivo" : "Adjuntar archivo"}
-                      <input
-                        type="file" hidden accept="application/pdf,image/jpeg,image/png"
-                        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setArchivos((a) => ({ ...a, [tipo]: f })); }}
-                      />
-                    </label>
-                    {elegido && (
-                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => setArchivos((a) => ({ ...a, [tipo]: null }))}>Quitar</button>
-                    )}
-                  </div>
+                  <label
+                    style={{
+                      display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", cursor: "pointer",
+                      border: `2px dashed ${ok ? "#86efac" : "#c7d2fe"}`, borderRadius: 12,
+                      background: ok ? "#f0fdf4" : "#f5f3ff", transition: "background .15s, border-color .15s",
+                    }}
+                  >
+                    <span style={{
+                      width: 40, height: 40, borderRadius: 10, flexShrink: 0, display: "grid", placeItems: "center",
+                      background: ok ? "#dcfce7" : "#e0e7ff", color,
+                    }}>
+                      {ok ? <FiCheckCircle size={20} /> : <FiUploadCloud size={20} />}
+                    </span>
+                    <span style={{ minWidth: 0 }}>
+                      <span style={{ display: "block", fontWeight: 700, fontSize: 13.5, color }}>
+                        {elegido || previo?.archivo ? "Cambiar archivo" : "Adjuntar archivo"}
+                      </span>
+                      <span style={{ display: "block", fontSize: 12.5, color: ok ? "#166534" : "#64748b", wordBreak: "break-word" }}>
+                        {estado}
+                      </span>
+                      {!ok && <span style={{ display: "block", fontSize: 11.5, color: "#94a3b8" }}>PDF, JPG o PNG</span>}
+                    </span>
+                    <input
+                      type="file" hidden accept="application/pdf,image/jpeg,image/png"
+                      onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setArchivos((a) => ({ ...a, [tipo]: f })); }}
+                    />
+                  </label>
+                  {elegido && (
+                    <button type="button" onClick={() => setArchivos((a) => ({ ...a, [tipo]: null }))}
+                      style={{ alignSelf: "flex-start", background: "none", border: "none", color: "#dc2626", fontSize: 12.5, cursor: "pointer", padding: 0 }}>
+                      Quitar archivo
+                    </button>
+                  )}
                 </div>
               );
             })}

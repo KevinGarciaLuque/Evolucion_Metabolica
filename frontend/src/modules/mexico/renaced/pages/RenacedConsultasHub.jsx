@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { nombrePaciente } from "../utils/perfiles";
 import { useNavigate } from "react-router-dom";
 import RenacedLayout from "../components/RenacedLayout";
 import { getPacientes } from "../api/renacedApi";
@@ -120,7 +121,7 @@ export default function RenacedConsultasHub() {
                         onClick={() => navigate(`/renaced/consultas/${p.id}`)}
                         style={{ fontWeight: 600, color: "#0f172a", cursor: "pointer" }}
                       >
-                        {p.nombre} {p.ap_pat} {p.ap_mat || ""}
+                        {nombrePaciente(p)}
                       </span>
                     </td>
                     <td className="hide-mobile" style={{ fontFamily: "monospace", fontSize: 11, color: "#64748b" }}>

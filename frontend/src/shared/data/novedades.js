@@ -11,6 +11,19 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.26.0",
+    alcance: "mexico",
+    fecha: "2026-11-28",
+    titulo: "Roles como el sistema anterior: Consulta nacional y estatal",
+    cambios: [
+      "Nuevo perfil Consulta estatal: ve solo las clínicas de su estado, en solo lectura",
+      "Consulta nacional y estatal ya no ven el nombre ni los datos del paciente: se identifican por folio",
+      "La campana de notificaciones muestra solo los pacientes de tu clínica",
+      "Los reportes y exportaciones de esos perfiles salen sin datos que identifiquen al paciente",
+      "El Super Admin tiene una pestaña Roles en Permisos con lo que ve y puede hacer cada rol",
+    ],
+  },
+  {
     version: "1.25.0",
     alcance: "mexico",
     fecha: "2026-11-28",

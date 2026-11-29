@@ -7,7 +7,8 @@ import { asegurarEsquema } from "../utils/asegurarEsquema.js";
 // porque es quien reparte el rol de admin de cada país.
 const PERFIL_ADMIN_CLINICA = 6;
 const PERFIL_CONSULTA_NACIONAL = 7; // ve todo el país en solo lectura; no pertenece a una clínica
-const SIN_CLINICA = [1, PERFIL_CONSULTA_NACIONAL];
+const PERFIL_CONSULTA_ESTATAL = 8;  // ve solo su estado, en solo lectura y sin identidad del paciente (≈ ESTATAL del sistema anterior)
+const SIN_CLINICA = [1, PERFIL_CONSULTA_NACIONAL, PERFIL_CONSULTA_ESTATAL];
 const PERFILES_BASE = [2, 3, 4, 5]; // Médico, Asistente, Enfermera, Investigador de Clínica
 
 // Administrador de Clínica (perfil 6): solo gestiona a su propio personal, en su clínica.
@@ -15,11 +16,11 @@ const esAdminClinica = (req) => req.usuario?.perfil_id === PERFIL_ADMIN_CLINICA 
 const clinicaPropia = (req) => req.usuario?.unidad_servicio_id ?? null;
 
 function perfilesPermitidos(req) {
-  if (req.usuario?.super_admin) return [1, PERFIL_ADMIN_CLINICA, PERFIL_CONSULTA_NACIONAL, ...PERFILES_BASE];
+  if (req.usuario?.super_admin) return [1, PERFIL_ADMIN_CLINICA, PERFIL_CONSULTA_NACIONAL, PERFIL_CONSULTA_ESTATAL, ...PERFILES_BASE];
   if (esAdminClinica(req)) return PERFILES_BASE; // no puede crear administradores
-  return [PERFIL_ADMIN_CLINICA, PERFIL_CONSULTA_NACIONAL, ...PERFILES_BASE];
+  return [PERFIL_ADMIN_CLINICA, PERFIL_CONSULTA_NACIONAL, PERFIL_CONSULTA_ESTATAL, ...PERFILES_BASE];
 }
-const MSG_PERFIL_INVALIDO = "Perfil no válido (1=Administrador*, 6=Administrador de Clínica, 7=Consulta nacional, 2=Médico, 3=Asistente, 4=Enfermera, 5=Investigador de Clínica) — *solo el Super Admin puede asignar Administrador";
+const MSG_PERFIL_INVALIDO = "Perfil no válido (1=Administrador*, 6=Administrador de Clínica, 7=Consulta nacional, 8=Consulta estatal, 2=Médico, 3=Asistente, 4=Enfermera, 5=Investigador de Clínica) — *solo el Super Admin puede asignar Administrador";
 
 // Un Administrador de Clínica solo puede ver/editar usuarios de su clínica que no sean administradores.
 function fueraDeAlcance(req, u) {
@@ -33,7 +34,7 @@ export async function getUsuarios(req, res) {
     await asegurarEsquema(req.db, req.usuario?.db_name || "mx"); // garantiza el perfil 6
     const [rows] = await req.db.query(
       `SELECT u.id, u.username, u.nombre_completo, u.email, u.perfil_id,
-              u.unidad_servicio_id, us.nombre AS unidad_nombre,
+              u.unidad_servicio_id, us.nombre AS unidad_nombre, u.estado_cve,
               u.recurso_humano_curp, CONCAT_WS(' ', m.nombre, m.ap_pat, m.ap_mat) AS medico_nombre,
               u.activo, u.gestiona_cuentas, u.ultimo_acceso, p.nombre AS perfil_nombre
        FROM usuario u
@@ -83,7 +84,7 @@ export async function getUsuarioById(req, res) {
     await asegurarEsquema(req.db, req.usuario?.db_name || "mx");
     const [[row]] = await req.db.query(
       `SELECT u.id, u.username, u.nombre_completo, u.email, u.perfil_id,
-              u.unidad_servicio_id, us.nombre AS unidad_nombre,
+              u.unidad_servicio_id, us.nombre AS unidad_nombre, u.estado_cve,
               u.recurso_humano_curp, CONCAT_WS(' ', m.nombre, m.ap_pat, m.ap_mat) AS medico_nombre,
               u.activo, u.gestiona_cuentas, u.ultimo_acceso, p.nombre AS perfil_nombre
        FROM usuario u
@@ -119,6 +120,11 @@ export async function createUsuario(req, res) {
   if (!esAdministrador && !unidad_servicio_id) {
     return res.status(400).json({ error: "Debes asignar una clínica al usuario" });
   }
+  // Consulta estatal: obligatorio el estado al que se limita.
+  const estado_cve = Number(perfil_id) === PERFIL_CONSULTA_ESTATAL ? String(req.body.estado_cve || "").padStart(2, "0") : null;
+  if (Number(perfil_id) === PERFIL_CONSULTA_ESTATAL && !/^\d{2}$/.test(estado_cve || "")) {
+    return res.status(400).json({ error: "El perfil Consulta estatal requiere un estado" });
+  }
 
   try {
     const [exist] = await req.db.query(
@@ -141,9 +147,9 @@ export async function createUsuario(req, res) {
     const curpMedico = await validarMedico(req.db, recurso_humano_curp);
     const hash = await bcrypt.hash(password, 10);
     const [result] = await req.db.query(
-      `INSERT INTO usuario (username, password_hash, nombre_completo, email, perfil_id, unidad_servicio_id, recurso_humano_curp, activo)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
-      [username, hash, nombre_completo, email || null, perfil_id, clinicaId, curpMedico]
+      `INSERT INTO usuario (username, password_hash, nombre_completo, email, perfil_id, unidad_servicio_id, recurso_humano_curp, estado_cve, activo)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+      [username, hash, nombre_completo, email || null, perfil_id, clinicaId, curpMedico, estado_cve]
     );
 
     if (req.usuario?.super_admin && req.body.gestiona_cuentas !== undefined && [1, 6].includes(Number(perfil_id))) {
@@ -174,6 +180,14 @@ export async function updateUsuario(req, res) {
     // Perfil resultante tras esta actualización (el nuevo si se envía, si no el actual).
     const perfilFinal = perfil_id !== undefined ? Number(perfil_id) : current.perfil_id;
     const esAdministrador = SIN_CLINICA.includes(perfilFinal);
+
+    // Estado del perfil Consulta estatal (se limpia en los demás perfiles).
+    let estadoFinal = null;
+    if (perfilFinal === PERFIL_CONSULTA_ESTATAL) {
+      const [[act]] = await req.db.query("SELECT estado_cve FROM usuario WHERE id = ?", [id]);
+      estadoFinal = req.body.estado_cve !== undefined ? String(req.body.estado_cve || "").padStart(2, "0") : act?.estado_cve;
+      if (!/^\d{2}$/.test(estadoFinal || "")) return res.status(400).json({ error: "El perfil Consulta estatal requiere un estado" });
+    }
 
     if (!esAdministrador && unidad_servicio_id !== undefined && !unidad_servicio_id) {
       return res.status(400).json({ error: "Debes asignar una clínica al usuario" });
@@ -224,11 +238,12 @@ export async function updateUsuario(req, res) {
         perfil_id          = COALESCE(?, perfil_id),
         unidad_servicio_id = ?,
         recurso_humano_curp = ?,
+        estado_cve         = ?,
         activo             = COALESCE(?, activo)
         ${passwordClause}
        WHERE id = ?`,
       [nombre_completo || null, username || null, email || null,
-       perfil_id ?? null, unidadFinal, curpFinal, activo ?? null, ...params, id]
+       perfil_id ?? null, unidadFinal, curpFinal, estadoFinal, activo ?? null, ...params, id]
     );
 
     if (req.usuario?.super_admin && req.body.gestiona_cuentas !== undefined) {

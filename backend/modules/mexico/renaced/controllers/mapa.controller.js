@@ -53,7 +53,7 @@ function mapPunto(r, tipo) {
 }
 
 async function getVistaResidencia(db, unidadId) {
-  const filtroUnidad = unidadId ? "AND p.unidad_servicio_id = ?" : "";
+  const filtroUnidad = unidadId ? "AND p.unidad_servicio_id IN (?)" : "";
   const paramsUnidad = unidadId ? [unidadId] : [];
 
   const [conMunicipio] = await db.query(`
@@ -117,7 +117,7 @@ async function getVistaResidencia(db, unidadId) {
 }
 
 async function getVistaAtencion(db, unidadId) {
-  const filtroUnidad = unidadId ? "AND p.unidad_servicio_id = ?" : "";
+  const filtroUnidad = unidadId ? "AND p.unidad_servicio_id IN (?)" : "";
   const paramsUnidad = unidadId ? [unidadId] : [];
 
   const [rows] = await db.query(`
@@ -176,7 +176,7 @@ export const getMapaPacientes = async (req, res) => {
     ]);
 
     const [[{ total_pacientes }]] = await req.db.query(
-      `SELECT COUNT(*) AS total_pacientes FROM paciente ${unidadId ? "WHERE unidad_servicio_id = ?" : ""}`,
+      `SELECT COUNT(*) AS total_pacientes FROM paciente ${unidadId ? "WHERE unidad_servicio_id IN (?)" : ""}`,
       unidadId ? [unidadId] : []
     );
 
