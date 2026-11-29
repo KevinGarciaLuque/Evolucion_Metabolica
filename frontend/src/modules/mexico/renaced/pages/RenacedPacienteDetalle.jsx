@@ -599,6 +599,7 @@ export default function RenacedPacienteDetalle() {
             <h3 style={{ margin: "0 0 12px", fontSize: "0.9rem", color: "#6366f1" }}>Unidad Médica</h3>
             <InfoRow label="Establecimiento"    value={p.establecimiento_cve} />
             <InfoRow label="Unidad"             value={p.unidad} />
+            <InfoRow label="Médico tratante"    value={p.medico_nombre} />
             <InfoRow label="Aviso privacidad"   value={p.tiene_aviso_privacidad ? "Sí" : "No"} />
             <InfoRow label="Consentimiento"     value={p.tiene_consentimiento ? "Sí" : "No"} />
           </div>

@@ -11,6 +11,17 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.29.0",
+    alcance: "mexico",
+    fecha: "2026-11-28",
+    titulo: "Lugar de atención al registrar el paciente",
+    cambios: [
+      "Nueva sección Lugar de Atención: seguro médico, unidad médica (clínica) y médico tratante o supervisor",
+      "El médico tratante se elige entre los médicos de la clínica; si no eliges uno, se usa el médico vinculado a tu usuario",
+      "El médico tratante aparece en la ficha del paciente",
+    ],
+  },
+  {
     version: "1.28.0",
     alcance: "mexico",
     fecha: "2026-11-28",

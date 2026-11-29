@@ -8,7 +8,7 @@ import FlagIcon from "../../../../shared/components/FlagIcon";
 import SuccessModal from "../../../../shared/components/SuccessModal";
 import ImportarHistoriaClinica from "../components/ImportarHistoriaClinica";
 import { llenarVacios } from "../utils/historiaClinica";
-import { getConsentimientos, subirConsentimiento, getUnidadesPaciente, getPaciente, createPaciente, updatePaciente, checkCurpPaciente, buscarColoniasCatalogo } from "../api/renacedApi";
+import { getConsentimientos, subirConsentimiento, getUnidadesPaciente, getMedicosPaciente, getPaciente, createPaciente, updatePaciente, checkCurpPaciente, buscarColoniasCatalogo } from "../api/renacedApi";
 
 const ESTADOS_MX = [
   ["AS","Aguascalientes"],["BC","Baja California"],["BS","Baja California Sur"],
@@ -59,7 +59,7 @@ const INIT = {
   nivel_ingresos_id: "", nivel_educativo_id: "", anios_estudio: "",
   estado_residencia: "", colonia: "", calle_num: "",
   codigo_postal: "", telefonos: "", email: "",
-  seguro_medico_id: "", establecimiento_cve: "", unidad_servicio_id: "",
+  seguro_medico_id: "", establecimiento_cve: "", unidad_servicio_id: "", medico_curp: "",
   tiene_aviso_privacidad: false, tiene_consentimiento: false,
   estatus_id: 1,
 };
@@ -174,6 +174,7 @@ export default function RenacedPacienteForm() {
   const [verificandoCurp, setVerificandoCurp] = useState(false);
   const [exito, setExito] = useState(false);
   const [unidades, setUnidades] = useState({ admin: false, lista: [] });
+  const [medicos, setMedicos] = useState([]);
   const [archivos, setArchivos] = useState({ aviso: null, consentimiento: null }); // archivos elegidos, se suben al guardar
   const [consentActual, setConsentActual] = useState(null);                         // estado en el servidor (edición)
   const [avisoSubida, setAvisoSubida] = useState("");
@@ -188,6 +189,13 @@ export default function RenacedPacienteForm() {
       .then((r) => setUnidades({ admin: r.data.admin, lista: r.data.unidades || [] }))
       .catch(() => {});
   }, []);
+
+  // Médicos de la clínica elegida (el servidor limita a la propia clínica a quien no es admin de país)
+  useEffect(() => {
+    getMedicosPaciente(unidades.admin ? form.unidad_servicio_id : null)
+      .then((r) => setMedicos(r.data || []))
+      .catch(() => setMedicos([]));
+  }, [unidades.admin, form.unidad_servicio_id]);
 
   useEffect(() => {
     if (!esEdicion) return;
@@ -216,6 +224,7 @@ export default function RenacedPacienteForm() {
         telefonos:             p.telefonos             || "",
         email:                 p.email                 || "",
         seguro_medico_id:      p.seguro_medico_id      || "",
+        medico_curp:           p.medico_curp           || "",
         establecimiento_cve:   p.establecimiento_cve   || "",
         unidad_servicio_id:    p.unidad_servicio_id    || "",
         tiene_aviso_privacidad: Boolean(p.tiene_aviso_privacidad),
@@ -247,6 +256,7 @@ export default function RenacedPacienteForm() {
     if (name === "nombre" || name === "ap_pat" || name === "ap_mat") val = val.toLocaleUpperCase("es-MX"); // la base va en mayúsculas
     setForm((f) => {
       const next = { ...f, [name]: val };
+      if (name === "unidad_servicio_id") next.medico_curp = ""; // el médico es de la clínica: se vuelve a elegir
       if (inicialesAuto && (name === "nombre" || name === "ap_pat" || name === "ap_mat")) {
         const n  = name === "nombre"  ? val : f.nombre;
         const pp = name === "ap_pat"  ? val : f.ap_pat;
@@ -520,16 +530,6 @@ export default function RenacedPacienteForm() {
                 ].map(([v,l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </Campo>
-            <Campo label="Institución de Salud" name="seguro_medico_id">
-              <select name="seguro_medico_id" value={form.seguro_medico_id} onChange={cambiar}>
-                <option value="">— Seleccionar —</option>
-                {[
-                  [1,"IMSS"],[2,"ISSSTE"],[3,"SSA/INSABI"],[4,"PEMEX"],
-                  [5,"SEDENA"],[6,"SEMAR"],[7,"Privado"],[8,"Sin seguro"],
-                  [9,"Otro"],[10,"IMSS Bienestar"],
-                ].map(([v,l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-            </Campo>
           </div>
         </div>
 
@@ -567,16 +567,35 @@ export default function RenacedPacienteForm() {
           </div>
         </div>
 
-        {/* ── Contacto y Unidad Médica ─────────────────────────────────────── */}
+        {/* ── Contacto ─────────────────────────────────────────────────────── */}
         <div className="card" style={{ marginTop: 16 }}>
           <h3 style={{ margin: "0 0 16px", fontSize: "0.9rem", color: "#6366f1" }}>
-            Contacto y Unidad Médica
+            Contacto
           </h3>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16 }}>
             <Campo label="Teléfono(s)" name="telefonos" value={form.telefonos} onChange={cambiar} />
             <Campo label="Email" name="email" type="email" value={form.email} onChange={cambiar} />
+          </div>
+        </div>
+
+        {/* ── Lugar de Atención ────────────────────────────────────────────── */}
+        <div className="card" style={{ marginTop: 16 }}>
+          <h3 style={{ margin: "0 0 16px", fontSize: "0.9rem", color: "#6366f1" }}>
+            Lugar de Atención
+          </h3>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 16 }}>
+            <Campo label="¿Cuenta con seguro médico?" name="seguro_medico_id">
+              <select name="seguro_medico_id" value={form.seguro_medico_id} onChange={cambiar}>
+                <option value="">— Seleccionar —</option>
+                {[
+                  [1,"IMSS"],[2,"ISSSTE"],[3,"SSA/INSABI"],[4,"PEMEX"],
+                  [5,"SEDENA"],[6,"SEMAR"],[7,"Privado"],[8,"Sin seguro"],
+                  [9,"Otro"],[10,"IMSS Bienestar"],
+                ].map(([v,l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </Campo>
             {unidades.admin ? (
-              <Campo label="Clínica / Unidad" name="unidad_servicio_id">
+              <Campo label="Unidad médica (clínica)" name="unidad_servicio_id">
                 <select name="unidad_servicio_id" value={form.unidad_servicio_id} onChange={cambiar}>
                   <option value="">— Seleccionar —</option>
                   {unidades.lista.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
@@ -590,10 +609,16 @@ export default function RenacedPacienteForm() {
                 )}
               </Campo>
             ) : unidades.lista[0] && (
-              <Campo label="Clínica / Unidad" name="unidad_servicio_id">
+              <Campo label="Unidad médica (clínica)" name="unidad_servicio_id">
                 <input type="text" value={unidades.lista[0].nombre} disabled />
               </Campo>
             )}
+            <Campo label="Médico tratante o supervisor" name="medico_curp">
+              <select name="medico_curp" value={form.medico_curp} onChange={cambiar}>
+                <option value="">— Seleccionar —</option>
+                {medicos.map((m) => <option key={m.curp} value={m.curp}>{m.nombre}</option>)}
+              </select>
+            </Campo>
           </div>
         </div>
 

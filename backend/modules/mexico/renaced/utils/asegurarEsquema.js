@@ -26,6 +26,7 @@ const COLUMNAS = [
   ["diagnostico",      "total_bolo",    "DECIMAL(7,2) DEFAULT NULL"],
   ["diagnostico",      "total_diaria",  "DECIMAL(7,2) DEFAULT NULL"],
   ["diagnostico",      "dosis_por_kilo","DECIMAL(6,3) DEFAULT NULL"],
+  ["paciente",         "medico_curp", "VARCHAR(18) DEFAULT NULL"], // médico tratante o supervisor (lugar de atención)
   ["paciente",         "anios_estudio", "TINYINT UNSIGNED DEFAULT NULL"],
   ["paciente",         "aviso_ruta",          "VARCHAR(255) DEFAULT NULL"],
   ["paciente",         "consentimiento_ruta", "VARCHAR(255) DEFAULT NULL"],

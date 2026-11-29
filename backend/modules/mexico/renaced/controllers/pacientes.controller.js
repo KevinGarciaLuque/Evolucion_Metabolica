@@ -126,10 +126,12 @@ export const getPacienteById = async (req, res) => {
       `SELECT p.*,
               TIMESTAMPDIFF(YEAR, p.fecha_nacimiento, CURDATE()) AS edad,
               pe.descripcion AS estatus,
-              u.nombre AS unidad
+              u.nombre AS unidad,
+              CONCAT_WS(' ', md.nombre, md.ap_pat, md.ap_mat) AS medico_nombre
        FROM paciente p
        LEFT JOIN cat_paciente_estatus pe ON pe.id = p.estatus_id
        LEFT JOIN unidad_servicio_salud u  ON u.id  = p.unidad_servicio_id
+       LEFT JOIN medico md ON md.curp = p.medico_curp
        WHERE p.id = ?`,
       [id]
     );
@@ -192,13 +194,20 @@ export const createPaciente = async (req, res) => {
       nivel_ingresos_id, nivel_educativo_id, anios_estudio, estado_residencia,
       municipio_residencia, colonia, calle_num, codigo_postal,
       telefonos, email, seguro_medico_id, establecimiento_cve,
-      unidad_servicio_id, tiene_aviso_privacidad, tiene_consentimiento,
+      unidad_servicio_id, tiene_aviso_privacidad, tiene_consentimiento, medico_curp,
     } = req.body;
 
     // La clínica la elige el admin de país; los demás perfiles registran en la suya.
     // La clave del establecimiento sale de la clínica, no se captura a mano.
     const unidadFinal = req.alcance.esAdmin ? (unidad_servicio_id || null) : req.alcance.unidadId;
     const establecimientoFinal = (await claveEstablecimientoDeUnidad(conn, unidadFinal)) || establecimiento_cve || null;
+
+    // Sin médico elegido, se usa el médico vinculado al usuario que registra (si lo tiene)
+    let medicoVinculado = null;
+    if (!medico_curp && req.usuario?.id) {
+      const [[mv]] = await conn.query("SELECT m.curp FROM usuario u JOIN medico m ON m.curp = u.recurso_humano_curp WHERE u.id = ?", [req.usuario.id]);
+      medicoVinculado = mv?.curp || null;
+    }
 
     await conn.beginTransaction();
 
@@ -215,8 +224,8 @@ export const createPaciente = async (req, res) => {
         nivel_ingresos_id, nivel_educativo_id, anios_estudio, estado_residencia,
         municipio_residencia, colonia, calle_num, codigo_postal,
         telefonos, email, seguro_medico_id, establecimiento_cve,
-        unidad_servicio_id, tiene_aviso_privacidad, tiene_consentimiento, estatus_id
-      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)`,
+        unidad_servicio_id, tiene_aviso_privacidad, tiene_consentimiento, medico_curp, estatus_id
+      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)`,
       [
         expediente || null,
         siguienteFolio,
@@ -237,6 +246,7 @@ export const createPaciente = async (req, res) => {
         unidadFinal,
         tiene_aviso_privacidad ? 1 : 0,
         tiene_consentimiento   ? 1 : 0,
+        medico_curp || medicoVinculado || null,
       ]
     );
 
@@ -291,7 +301,7 @@ export const updatePaciente = async (req, res) => {
       "pais_nacimiento_id","nivel_ingresos_id","nivel_educativo_id","anios_estudio",
       "estado_residencia","municipio_residencia","colonia","calle_num",
       "codigo_postal","telefonos","email","seguro_medico_id",
-      "establecimiento_cve",
+      "establecimiento_cve","medico_curp",
       // Solo el admin de país puede reasignar la clínica de un paciente.
       ...(req.alcance.esAdmin ? ["unidad_servicio_id"] : []),
       "tiene_aviso_privacidad","tiene_consentimiento","estatus_id",
@@ -302,7 +312,7 @@ export const updatePaciente = async (req, res) => {
     for (const k of permitidos) {
       if (k in campos) {
         sets.push(`${k} = ?`);
-        vals.push(k === "curp" && campos[k] ? campos[k].toUpperCase().trim() : ["nombre", "ap_pat", "ap_mat"].includes(k) ? (mayusNombre(campos[k]) || null) : campos[k]);
+        vals.push(k === "curp" && campos[k] ? campos[k].toUpperCase().trim() : ["nombre", "ap_pat", "ap_mat"].includes(k) ? (mayusNombre(campos[k]) || null) : k === "medico_curp" ? (campos[k] || null) : campos[k]);
       }
     }
     if (!sets.length && tipo_diabetes_id === undefined) {
@@ -345,5 +355,22 @@ export const updatePaciente = async (req, res) => {
     res.status(500).json({ error: "Error al actualizar paciente" });
   } finally {
     conn.release();
+  }
+};
+
+/** Médicos que se pueden elegir como "Médico tratante o supervisor": los de la clínica del paciente (el admin elige la clínica con ?unidad_id=). */
+export const getMedicosParaPaciente = async (req, res) => {
+  try {
+    const unidad = req.alcance.esAdmin ? (req.query.unidad_id || null) : req.alcance.unidadId;
+    const filtro = unidad ? `WHERE unidad_servicio_id IN (?)
+         OR curp IN (SELECT recurso_humano_curp FROM usuario WHERE unidad_servicio_id IN (?) AND recurso_humano_curp IS NOT NULL)` : "";
+    const [rows] = await req.db.query(
+      `SELECT curp, CONCAT_WS(' ', nombre, ap_pat, ap_mat) AS nombre FROM medico ${filtro} ORDER BY ap_pat, ap_mat, nombre`,
+      unidad ? [unidad, unidad] : []
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Error al obtener médicos" });
   }
 };
