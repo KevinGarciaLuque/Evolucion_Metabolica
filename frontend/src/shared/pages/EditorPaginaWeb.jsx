@@ -5,7 +5,7 @@
 // pais (solo Super Admin: código del país que edita).
 import { useEffect, useState } from "react";
 import PaginaWebVista, { infoVideo } from "./PaginaWebVista";
-import { FOTOS } from "./fotosPagina";
+import { FOTOS, urlFoto } from "./fotosPagina";
 
 const campo = { width: "100%", padding: "9px 11px", border: "1px solid #cbd5e1", borderRadius: 8, font: "inherit", boxSizing: "border-box" };
 const etiqueta = { display: "block", fontSize: 12, fontWeight: 600, color: "#475569", margin: "10px 0 4px" };
@@ -167,7 +167,7 @@ export default function EditorPaginaWeb({ api, Contenedor: Layout, pais }) {
                   ? <div style={{ height: 96, borderRadius: 6, background: "#0b1f3a", color: "#fff", display: "grid", placeItems: "center", textAlign: "center", fontSize: 12, padding: 6, overflow: "hidden", wordBreak: "break-all" }}>
                       ▶ Video<br />{it.video.replace(/^https:\/\/(www\.)?/, "").slice(0, 40)}
                     </div>
-                  : <img src={it.imagen} alt="" style={{ width: "100%", height: 96, objectFit: "cover", borderRadius: 6, display: "block" }} />}
+                  : <img src={urlFoto(it.imagen)} alt="" style={{ width: "100%", height: 96, objectFit: "cover", borderRadius: 6, display: "block" }} />}
                 <div style={{ display: "flex", gap: 4, marginTop: 6 }}>
                   <button type="button" className="btn" disabled={i === 0} onClick={() => moverImg(i, -1)}>←</button>
                   <button type="button" className="btn" disabled={i === c.carrusel.length - 1} onClick={() => moverImg(i, 1)}>→</button>

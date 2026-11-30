@@ -11,6 +11,15 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.30.1",
+    alcance: "global",
+    fecha: "2026-12-01",
+    titulo: "Corrección de imágenes del carrusel",
+    cambios: [
+      "Las imágenes subidas al carrusel de la página web ya se ven en el editor y en la portada",
+    ],
+  },
+  {
     version: "1.30.0",
     alcance: "global",
     fecha: "2026-11-30",
