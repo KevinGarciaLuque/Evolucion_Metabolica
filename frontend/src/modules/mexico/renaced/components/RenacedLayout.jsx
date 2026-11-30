@@ -9,7 +9,7 @@ import {
   HiOutlineSquares2X2, HiOutlineUsers, HiOutlineDocumentArrowDown,
   HiChevronLeft, HiChevronRight, HiOutlineUserGroup,
   HiOutlineClipboardDocumentList, HiOutlineDocumentArrowUp, HiOutlineMapPin,
-  HiOutlineBuildingOffice2, HiOutlineDocumentMagnifyingGlass,
+  HiOutlineBuildingOffice2, HiOutlineDocumentMagnifyingGlass, HiOutlineGlobeAmericas,
 } from "react-icons/hi2";
 import FlagIcon from "../../../../shared/components/FlagIcon";
 import TopbarAvisos from "../../../../shared/components/TopbarAvisos";
@@ -29,6 +29,7 @@ const MENU_BASE = [
 const MENU_ADMIN = [
   { to: "/renaced/clinicas",  clave: "clinicas", icon: HiOutlineBuildingOffice2,   label: "Clínicas"  },
   { to: "/renaced/usuarios",  clave: "usuarios", icon: HiOutlineUserGroup,         label: "Usuarios"  },
+  { to: "/renaced/pagina-web", clave: "pagina_web", icon: HiOutlineGlobeAmericas,  label: "Página web" },
 ];
 
 import { PERFIL_LABEL, esPerfilConsulta } from "../utils/perfiles";
@@ -52,9 +53,10 @@ export default function RenacedLayout({ children }) {
   // El Administrador de Clínica solo ve "Usuarios" (su personal); Clínicas e Importar BD son del admin del país.
   // Clínicas y Usuarios: solo con el permiso que da el Super Admin (él usa el Sidebar único, no este menú).
   // Importar BD es exclusivo del Super Admin (que usa el Sidebar único): aquí nunca aparece.
+  // "Página web": solo el Administrador del país (no depende de los módulos asignados).
   const menuAdminVisible = MENU_ADMIN
     .filter((m) => usuario?.gestiona_cuentas && (!esAdminClinica || m.clave === "usuarios"))
-    .filter((m) => !modulosActivos || modulosActivos.includes(m.clave));
+    .filter((m) => m.clave === "pagina_web" || !modulosActivos || modulosActivos.includes(m.clave));
 
   useEffect(() => {
     function handleClick(e) {

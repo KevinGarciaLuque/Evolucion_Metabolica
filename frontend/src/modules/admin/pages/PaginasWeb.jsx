@@ -56,6 +56,7 @@ export default function PaginasWeb() {
                   </button>
                 ) : (
                   <>
+                    <Link className="btn btn-primary" to={`/admin/paginas-web/${p.codigo}/editar`}>Editar</Link>
                     <Link className="btn" to={`/admin/paginas-web/${p.codigo}/vista-previa`}>Vista previa</Link>
                     <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
                       <input type="checkbox" checked={p.activa} disabled={ocupado === p.codigo}

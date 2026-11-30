@@ -18,6 +18,7 @@ const RenacedImportarBD = lazy(() => import("./pages/RenacedImportarBD"));
 const RenacedEscanearPDF = lazy(() => import("./pages/RenacedEscanearPDF"));
 const RenacedSaludCuentas = lazy(() => import("./pages/RenacedSaludCuentas"));
 const RenacedMapaPacientes = lazy(() => import("./pages/RenacedMapaPacientes"));
+const RenacedPaginaWeb = lazy(() => import("./pages/RenacedPaginaWeb"));
 
 export default [
   <Route key="0" path="/renaced/login" element={<RenacedLogin />} />,
@@ -37,4 +38,5 @@ export default [
   <Route key="14" path="/renaced/usuarios/:id/editar" element={<RenacedProtectedRoute adminOnly conClinica><RenacedUsuarioForm /></RenacedProtectedRoute>} />,
   <Route key="15" path="/renaced/importar-bd" element={<RenacedProtectedRoute superAdminOnly><RenacedImportarBD /></RenacedProtectedRoute>} />,
   <Route key="16" path="/renaced/salud-cuentas" element={<RenacedProtectedRoute adminOnly><RenacedSaludCuentas /></RenacedProtectedRoute>} />,
+  <Route key="17" path="/renaced/pagina-web" element={<RenacedProtectedRoute adminOnly><RenacedPaginaWeb /></RenacedProtectedRoute>} />,
 ];

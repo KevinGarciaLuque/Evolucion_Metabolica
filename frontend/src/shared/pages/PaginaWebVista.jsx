@@ -2,7 +2,7 @@
 // portada, sobre nosotros (historia + equipo), proyectos, servicios, talleres y contacto.
 // Estilo de vidrio sobre fondo genómico, igual que la página principal.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FiMenu, FiX, FiMapPin, FiCalendar, FiArrowLeft } from "react-icons/fi";
+import { FiMenu, FiX, FiMapPin, FiCalendar, FiArrowLeft, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import FlagIcon from "../components/FlagIcon";
 import logoRenaced from "../../assets/RENACED1.png";
 import fondoGrande from "../../assets/moleculas-fondo.jpg";
@@ -40,7 +40,20 @@ const DESTELLOS = (() => {
   }));
 })();
 
-const iniciales = (n = "") => n.replace(/^dra?\.?\s+/i, "").trim().slice(0, 1).toUpperCase();
+// Enlace de video → algo que se pueda mostrar de fondo (YouTube, Vimeo o archivo mp4/webm). null si no se reconoce.
+export function infoVideo(url = "") {
+  const yt = url.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/);
+  if (yt) {
+    const id = yt[1];
+    return { tipo: "youtube", src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&controls=0&loop=1&playlist=${id}&playsinline=1&rel=0&modestbranding=1` };
+  }
+  const vm = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (vm) return { tipo: "vimeo", src: `https://player.vimeo.com/video/${vm[1]}?autoplay=1&muted=1&loop=1&background=1` };
+  if (/^https:\/\/\S+\.(mp4|webm)(\?\S*)?$/i.test(url)) return { tipo: "archivo", src: url };
+  return null;
+}
+
+const iniciales =(n = "") => n.replace(/^dra?\.?\s+/i, "").trim().slice(0, 1).toUpperCase();
 
 export default function PaginaWebVista({ pagina, onIniciarSesion }) {
   const logo = LOGOS[pagina.sistema];
@@ -67,6 +80,24 @@ export default function PaginaWebVista({ pagina, onIniciarSesion }) {
   const [tipoPub, setTipoPub] = useState("todos");
   const [verPub, setVerPub] = useState(POR_PAGINA);
   const raiz = useRef(null);
+
+  // Carrusel de la portada: la imagen 0 es la portada de siempre (moléculas); luego van las del carrusel.
+  const imgs = useMemo(() => (c.carrusel || []).map((i) => {
+    if (i.video) { const v = infoVideo(i.video); return v && { video: v }; }
+    const u = urlFoto(i.imagen);
+    return u && { src: u };
+  }).filter(Boolean), [c.carrusel]);
+  const total = imgs.length + 1;
+  const [slide, setSlide] = useState(0);
+  const [pausa, setPausa] = useState(false);
+  useEffect(() => {
+    if (imgs.length === 0 || pausa || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Los videos se quedan más tiempo en pantalla que las imágenes.
+    const ms = imgs[slide - 1]?.video ? 14000 : 5500;
+    const t = setTimeout(() => setSlide((s) => (s + 1) % total), ms);
+    return () => clearTimeout(t);
+  }, [imgs, slide, pausa, total]);
+  useEffect(() => { if (slide >= total) setSlide(0); }, [total, slide]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -133,18 +164,46 @@ export default function PaginaWebVista({ pagina, onIniciarSesion }) {
         </div>
       </header>
 
-      <section id="inicio" className="pw-hero pw-hero--solo">
-        <div>
-          {logo && <div className="pw-logo-hero"><img src={logo} alt={c.titulo} /></div>}
-          <span className="pw-eyebrow"><i /> {pagina.pais}</span>
-          <h1>{c.titulo}</h1>
-          <p>{c.eslogan}</p>
-          <div className="pw-cta">
-            <button className="pw-login" onClick={onIniciarSesion}>Acceder al sistema</button>
-            <a className="pw-btn2" href="#proyectos">Ver proyectos</a>
+      <div id="inicio" className="pw-herowrap" onMouseEnter={() => setPausa(true)} onMouseLeave={() => setPausa(false)}>
+        {imgs.length > 0 && (
+          <div className="pw-slides" aria-hidden="true">
+            {imgs.map((it, i) => {
+              const activa = slide === i + 1;
+              if (!it.video) return <div key={i} className={`pw-slide${activa ? " pw-slide--on" : ""}`} style={{ backgroundImage: `url(${it.src})` }} />;
+              // El video solo se carga mientras su turno está activo (así no suena ni gasta datos de más).
+              return (
+                <div key={i} className={`pw-slide${activa ? " pw-slide--on" : ""}`}>
+                  {activa && (it.video.tipo === "archivo"
+                    ? <video src={it.video.src} autoPlay muted loop playsInline />
+                    : <iframe src={it.video.src} title={`Video ${i + 1}`} allow="autoplay; encrypted-media; picture-in-picture" tabIndex={-1} />)}
+                </div>
+              );
+            })}
+            <i className={`pw-slides__veil${slide === 0 ? " pw-slides__veil--off" : ""}`} />
           </div>
-        </div>
-      </section>
+        )}
+        <section className="pw-hero pw-hero--solo">
+          <div>
+            {logo && <div className="pw-logo-hero"><img src={logo} alt={c.titulo} /></div>}
+            <span className="pw-eyebrow"><i /> {pagina.pais}</span>
+            <h1>{c.titulo}</h1>
+            <p>{c.eslogan}</p>
+            <div className="pw-cta">
+              <button className="pw-login" onClick={onIniciarSesion}>Acceder al sistema</button>
+              <a className="pw-btn2" href="#proyectos">Ver proyectos</a>
+            </div>
+          </div>
+        </section>
+        {imgs.length > 0 && (
+          <div className="pw-dots">
+            <button className="pw-arrow" aria-label="Anterior" onClick={() => setSlide((s) => (s - 1 + total) % total)}><FiChevronLeft /></button>
+            {Array.from({ length: total }, (_, i) => (
+              <button key={i} className={`pw-dot${slide === i ? " pw-dot--on" : ""}`} aria-label={`Imagen ${i + 1}`} onClick={() => setSlide(i)} />
+            ))}
+            <button className="pw-arrow" aria-label="Siguiente" onClick={() => setSlide((s) => (s + 1) % total)}><FiChevronRight /></button>
+          </div>
+        )}
+      </div>
 
       <section id="sobre-nosotros" className="pw-sec">
         <div className="pw-head" data-pwr>

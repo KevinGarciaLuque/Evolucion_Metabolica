@@ -11,6 +11,18 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.30.0",
+    alcance: "global",
+    fecha: "2026-11-30",
+    titulo: "Carrusel de imágenes y videos en la página web",
+    cambios: [
+      "La portada de la página web puede mostrar un carrusel de imágenes y videos en el mismo lugar, con puntos y flechas para cambiar",
+      "La portada actual sigue siendo la principal; lo que agregues aparece después",
+      "Los videos se agregan con su enlace (YouTube, Vimeo o archivo mp4)",
+      "Nuevo módulo Página web para el administrador de cada país (Honduras y RENACED); el Super Admin también puede editar la de cualquier país desde Páginas Web",
+    ],
+  },
+  {
     version: "1.29.1",
     alcance: "mexico",
     fecha: "2026-11-30",

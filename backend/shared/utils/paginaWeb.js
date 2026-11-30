@@ -39,6 +39,7 @@ export function plantillaContenido(tenant) {
     sobre_nosotros: `${sis} es la plataforma de ${tenant.nombre} para el registro y seguimiento clínico de pacientes. Reúne la información médica en un solo lugar, de forma segura y disponible para los equipos de salud.`,
     historia: "",
     hitos: [],
+    carrusel: [],
     equipo: tenant.codigo === "mx" ? [
       { nombre: "Dra. Raquel Noemí Faradji Hazán", cargo: "Endocrinóloga · 30 años de experiencia profesional", bio: "Especialidad en Endocrinología, Metabolismo y Diabetes en la Clínica Joslin / Universidad de Harvard. Fue subdirectora del Programa Clínico de Trasplante de Islotes Pancreáticos del Instituto de Investigación en Diabetes de la Universidad de Miami. Fundadora de Clínica EnDi. Ex-Presidente de la Sociedad Mexicana de Nutrición y Endocrinología.", foto: "raquel" },
       { nombre: "Dra. Paloma Almendares", cargo: "", bio: "", foto: "paloma" },
@@ -128,6 +129,11 @@ export function limpiarContenido(c = {}) {
     color: /^#[0-9a-fA-F]{6}$/.test(c.color) ? c.color : "#0b3a6b",
     sobre_nosotros: txt(c.sobre_nosotros, 2000),
     historia: txt(c.historia, 4000),
+    // Carrusel de la portada: imágenes (subidas /uploads/pagina_web/… o https) y videos (enlace https:
+    // YouTube, Vimeo o un archivo .mp4/.webm). Cada elemento trae `imagen` o `video`.
+    carrusel: lista(c.carrusel, 12, (i) => ({ imagen: txt(i?.imagen, 300), video: txt(i?.video, 400) }))
+      .map((i) => (/^https:\/\//.test(i.video) ? { video: i.video } : /^(https?:\/\/|\/uploads\/pagina_web\/)/.test(i.imagen) ? { imagen: i.imagen } : null))
+      .filter(Boolean),
     hitos: lista(c.hitos, 20, (h) => ({ anio: txt(h?.anio, 10), texto: txt(h?.texto, 300) })),
     equipo: lista(c.equipo, 20, (m) => ({ nombre: txt(m?.nombre, 100), cargo: txt(m?.cargo, 100), bio: txt(m?.bio, 800), foto: txt(m?.foto, 300) })),
     proyectos: lista(c.proyectos, 30, (p) => ({
