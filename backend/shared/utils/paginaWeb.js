@@ -39,7 +39,10 @@ export function plantillaContenido(tenant) {
     sobre_nosotros: `${sis} es la plataforma de ${tenant.nombre} para el registro y seguimiento clínico de pacientes. Reúne la información médica en un solo lugar, de forma segura y disponible para los equipos de salud.`,
     historia: "",
     hitos: [],
-    equipo: [],
+    equipo: tenant.codigo === "mx" ? [
+      { nombre: "Dra. Raquel Noemí Faradji Hazán", cargo: "Endocrinóloga · 30 años de experiencia profesional", bio: "Especialidad en Endocrinología, Metabolismo y Diabetes en la Clínica Joslin / Universidad de Harvard. Fue subdirectora del Programa Clínico de Trasplante de Islotes Pancreáticos del Instituto de Investigación en Diabetes de la Universidad de Miami. Fundadora de Clínica EnDi. Ex-Presidente de la Sociedad Mexicana de Nutrición y Endocrinología.", foto: "raquel" },
+      { nombre: "Dra. Paloma Almendares", cargo: "", bio: "", foto: "paloma" },
+    ] : [],
     proyectos: [],
     publicaciones: tenant.codigo === "mx" ? PUBLICACIONES_RENACED : [],
     servicios: [
@@ -109,6 +112,8 @@ export function fusionar(plantilla, contenido) {
     }
   }
   for (const k of Object.keys(plantilla)) if (c[k] === undefined) c[k] = plantilla[k];
+  // Páginas ya creadas con el equipo vacío: se llenan con el de la plantilla (p. ej. México).
+  if (Array.isArray(c.equipo) && !c.equipo.length && plantilla.equipo?.length) c.equipo = plantilla.equipo;
   return c;
 }
 

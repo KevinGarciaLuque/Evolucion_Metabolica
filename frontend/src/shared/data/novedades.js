@@ -11,6 +11,16 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.29.1",
+    alcance: "mexico",
+    fecha: "2026-11-30",
+    titulo: "Equipo en la página web de RENACED",
+    cambios: [
+      "En Sobre nosotros aparecen la Dra. Raquel Faradji y la Dra. Paloma Almendares dentro de Nuestro equipo",
+      "Se agregó la trayectoria de la Dra. Faradji",
+    ],
+  },
+  {
     version: "1.29.0",
     alcance: "mexico",
     fecha: "2026-11-28",
