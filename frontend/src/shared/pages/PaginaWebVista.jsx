@@ -80,6 +80,7 @@ export default function PaginaWebVista({ pagina, onIniciarSesion }) {
   const [tipoPub, setTipoPub] = useState("todos");
   const [verPub, setVerPub] = useState(POR_PAGINA);
   const raiz = useRef(null);
+  const toque = useRef(0);
 
   // Carrusel de la portada: la imagen 0 es la portada de siempre (moléculas); luego van las del carrusel.
   const imgs = useMemo(() => (c.carrusel || []).map((i) => {
@@ -164,7 +165,12 @@ export default function PaginaWebVista({ pagina, onIniciarSesion }) {
         </div>
       </header>
 
-      <div id="inicio" className="pw-herowrap" onMouseEnter={() => setPausa(true)} onMouseLeave={() => setPausa(false)}>
+      <div id="inicio" className="pw-herowrap" onMouseEnter={() => setPausa(true)} onMouseLeave={() => setPausa(false)}
+        onTouchStart={(e) => { toque.current = e.touches[0].clientX; }}
+        onTouchEnd={(e) => {
+          const d = e.changedTouches[0].clientX - toque.current;
+          if (Math.abs(d) > 50) setSlide((s) => (s + (d < 0 ? 1 : total - 1)) % total);
+        }}>
         {imgs.length > 0 && (
           <div className="pw-slides" aria-hidden="true">
             {imgs.map((it, i) => {

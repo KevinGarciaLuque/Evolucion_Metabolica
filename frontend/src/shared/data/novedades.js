@@ -11,6 +11,17 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.30.2",
+    alcance: "global",
+    fecha: "2026-12-01",
+    titulo: "Carrusel de la página web adaptado a celular y tablet",
+    cambios: [
+      "El carrusel de la portada se ve bien en celular y tablet, también en vertical",
+      "Los videos del carrusel cubren todo el recuadro en cualquier pantalla",
+      "Se puede deslizar con el dedo para cambiar de imagen",
+    ],
+  },
+  {
     version: "1.30.1",
     alcance: "global",
     fecha: "2026-12-01",
