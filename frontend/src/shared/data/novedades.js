@@ -11,6 +11,15 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.30.3",
+    alcance: "mexico",
+    fecha: "2026-12-02",
+    titulo: "Semblanza de la Dra. Faradji en la página web",
+    cambios: [
+      "La presentación de la Dra. Raquel Faradji en Nuestro equipo tiene una redacción más profesional",
+    ],
+  },
+  {
     version: "1.30.2",
     alcance: "global",
     fecha: "2026-12-01",

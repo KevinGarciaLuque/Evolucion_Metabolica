@@ -29,6 +29,17 @@ const PUBLICACIONES_RENACED = JSON.parse(
 // Esquema: titulo, siglas (nombre corto del menú), eslogan, color, sobre_nosotros, historia, hitos[{anio,texto}],
 // equipo[{nombre,cargo,bio,foto}], proyectos[{titulo,texto,estado,fecha}],
 // publicaciones[{tipo:articulo|congreso|libro,cita,anio,enlace,pubmed,titulo,revista,resumen}], servicios[{titulo,texto}], talleres[{titulo,texto,fecha,lugar}], contacto{correo,telefono,whatsapp,direccion}.
+// Semblanza de la Dra. Faradji (RENACED México). Si una página guardada aún tiene el texto
+// anterior (BIO_RAQUEL_PREVIA), `fusionar` lo cambia solo por este.
+const BIO_RAQUEL = {
+  cargo: "Endocrinóloga · 30 años de trayectoria profesional",
+  bio: "Médica endocrinóloga con tres décadas dedicadas a la atención y la investigación en diabetes. Se especializó en Endocrinología, Metabolismo y Diabetes en el Joslin Diabetes Center de la Universidad de Harvard y fue subdirectora del Programa Clínico de Trasplante de Islotes Pancreáticos en el Diabetes Research Institute de la Universidad de Miami. Es fundadora de Clínica EnDi y expresidenta de la Sociedad Mexicana de Nutrición y Endocrinología.",
+};
+const BIO_RAQUEL_PREVIA = {
+  cargo: "Endocrinóloga · 30 años de experiencia profesional",
+  bio: "Especialidad en Endocrinología, Metabolismo y Diabetes en la Clínica Joslin / Universidad de Harvard.",
+};
+
 export function plantillaContenido(tenant) {
   const sis = sistemaDe(tenant.codigo) === "saapd" ? "SAAPD" : "RENACED";
   const base = {
@@ -41,7 +52,7 @@ export function plantillaContenido(tenant) {
     hitos: [],
     carrusel: [],
     equipo: tenant.codigo === "mx" ? [
-      { nombre: "Dra. Raquel Noemí Faradji Hazán", cargo: "Endocrinóloga · 30 años de experiencia profesional", bio: "Especialidad en Endocrinología, Metabolismo y Diabetes en la Clínica Joslin / Universidad de Harvard. Fue subdirectora del Programa Clínico de Trasplante de Islotes Pancreáticos del Instituto de Investigación en Diabetes de la Universidad de Miami. Fundadora de Clínica EnDi. Ex-Presidente de la Sociedad Mexicana de Nutrición y Endocrinología.", foto: "raquel" },
+      { nombre: "Dra. Raquel Noemí Faradji Hazán", cargo: BIO_RAQUEL.cargo, bio: BIO_RAQUEL.bio, foto: "raquel" },
       { nombre: "Dra. Paloma Almendares", cargo: "", bio: "", foto: "paloma" },
     ] : [],
     proyectos: [],
@@ -111,6 +122,15 @@ export function fusionar(plantilla, contenido) {
         return n;
       });
     }
+  }
+  if (plantilla.siglas === "RENACED" && Array.isArray(c.equipo)) {
+    c.equipo = c.equipo.map((m) => {
+      if (m?.foto !== "raquel") return m;
+      const n = { ...m };
+      if (n.cargo === BIO_RAQUEL_PREVIA.cargo) n.cargo = BIO_RAQUEL.cargo;
+      if (typeof n.bio === "string" && n.bio.startsWith(BIO_RAQUEL_PREVIA.bio)) n.bio = BIO_RAQUEL.bio;
+      return n;
+    });
   }
   for (const k of Object.keys(plantilla)) if (c[k] === undefined) c[k] = plantilla[k];
   // Páginas ya creadas con el equipo vacío: se llenan con el de la plantilla (p. ej. México).
