@@ -11,6 +11,16 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.30.4",
+    alcance: "mexico",
+    fecha: "2026-12-03",
+    titulo: "Semblanza de la Dra. Paloma Almeda en la página web",
+    cambios: [
+      "La Dra. Paloma Almeda Valdés ya tiene su cargo y su semblanza en Nuestro equipo",
+      "Se corrigió su apellido en la página web y en el inicio de sesión",
+    ],
+  },
+  {
     version: "1.30.3",
     alcance: "mexico",
     fecha: "2026-12-02",

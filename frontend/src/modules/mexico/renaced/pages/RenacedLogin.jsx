@@ -41,8 +41,8 @@ export default function RenacedLogin() {
           <figcaption><strong>Dra. Raquel Faradji</strong><span>Equipo médico RENACED</span></figcaption>
         </figure>
         <figure className="login-doctora login-doctora-der">
-          <img src={fotoPaloma} alt="Dra. Paloma Almendares" />
-          <figcaption><strong>Dra. Paloma Almendares</strong><span>Equipo médico RENACED</span></figcaption>
+          <img src={fotoPaloma} alt="Dra. Paloma Almeda" />
+          <figcaption><strong>Dra. Paloma Almeda</strong><span>Equipo médico RENACED</span></figcaption>
         </figure>
       </div>
 
