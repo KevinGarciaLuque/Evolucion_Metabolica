@@ -11,6 +11,17 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.30.5",
+    alcance: "global",
+    fecha: "2026-12-03",
+    titulo: "Presentación del equipo más fácil de leer",
+    cambios: [
+      "Las presentaciones de Nuestro equipo se muestran en párrafos separados y con más espacio",
+      "Las tarjetas del equipo son un poco más anchas para que el texto no se vea apretado",
+      "En el editor de la página web, cada salto de línea en la presentación crea un párrafo nuevo",
+    ],
+  },
+  {
     version: "1.30.4",
     alcance: "mexico",
     fecha: "2026-12-03",

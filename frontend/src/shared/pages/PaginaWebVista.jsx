@@ -247,7 +247,11 @@ export default function PaginaWebVista({ pagina, onIniciarSesion }) {
                   <div className="pw-member__body">
                     <h4>{m.nombre}</h4>
                     {m.cargo && <div className="pw-member__cargo">{m.cargo}</div>}
-                    {m.bio && <p>{m.bio}</p>}
+                    {m.bio && (
+                      <div className="pw-member__bio">
+                        {m.bio.split(/\n\s*\n|\n/).map((t) => t.trim()).filter(Boolean).map((t, j) => <p key={j}>{t}</p>)}
+                      </div>
+                    )}
                   </div>
                 </article>
               ))}

@@ -33,7 +33,7 @@ const PUBLICACIONES_RENACED = JSON.parse(
 // anterior (BIO_RAQUEL_PREVIA), `fusionar` lo cambia solo por este.
 const BIO_RAQUEL = {
   cargo: "Endocrinóloga · 30 años de trayectoria profesional",
-  bio: "Médica endocrinóloga con tres décadas dedicadas a la atención y la investigación en diabetes. Se especializó en Endocrinología, Metabolismo y Diabetes en el Joslin Diabetes Center de la Universidad de Harvard y fue subdirectora del Programa Clínico de Trasplante de Islotes Pancreáticos en el Diabetes Research Institute de la Universidad de Miami. Es fundadora de Clínica EnDi y expresidenta de la Sociedad Mexicana de Nutrición y Endocrinología.",
+  bio: "Médica endocrinóloga con tres décadas dedicadas a la atención y la investigación en diabetes.\n\nSe especializó en Endocrinología, Metabolismo y Diabetes en el Joslin Diabetes Center de la Universidad de Harvard y fue subdirectora del Programa Clínico de Trasplante de Islotes Pancreáticos en el Diabetes Research Institute de la Universidad de Miami.\n\nEs fundadora de Clínica EnDi y expresidenta de la Sociedad Mexicana de Nutrición y Endocrinología.",
 };
 // Semblanza de la Dra. Paloma Almeda Valdés (RENACED México). Las páginas guardadas con el
 // nombre anterior ("Dra. Paloma Almendares") o con cargo/bio vacíos se completan solas en `fusionar`.
@@ -41,7 +41,7 @@ const BIO_PALOMA = {
   nombre: "Dra. Paloma Almeda Valdés",
   nombre_previo: "Dra. Paloma Almendares",
   cargo: "Endocrinóloga e investigadora · SNI nivel III",
-  bio: "Médica por el Tecnológico de Monterrey, con especialidad en Medicina Interna en la Fundación Clínica Médica Sur y subespecialidad en Endocrinología, además del curso de alta especialidad en Diabetes y Metabolismo, en el Instituto Nacional de Ciencias Médicas y Nutrición Salvador Zubirán. Obtuvo la Maestría y el Doctorado en Ciencias Médicas por la UNAM y realizó una estancia postdoctoral en la Universidad de Washington en St. Louis, Missouri. Es médica especialista e investigadora del Instituto Nacional de Ciencias Médicas y Nutrición Salvador Zubirán, miembro del Sistema Nacional de Investigadores (nivel III) y de la Academia Nacional de Medicina de México.",
+  bio: "Médica por el Tecnológico de Monterrey, con especialidad en Medicina Interna en la Fundación Clínica Médica Sur y subespecialidad en Endocrinología, además del curso de alta especialidad en Diabetes y Metabolismo, en el Instituto Nacional de Ciencias Médicas y Nutrición Salvador Zubirán.\n\nObtuvo la Maestría y el Doctorado en Ciencias Médicas por la UNAM y realizó una estancia postdoctoral en la Universidad de Washington en St. Louis, Missouri.\n\nEs médica especialista e investigadora del Instituto Nacional de Ciencias Médicas y Nutrición Salvador Zubirán, miembro del Sistema Nacional de Investigadores (nivel III) y de la Academia Nacional de Medicina de México.",
 };
 const BIO_RAQUEL_PREVIA = {
   cargo: "Endocrinóloga · 30 años de experiencia profesional",
@@ -112,6 +112,10 @@ const PREVIOS_HN = {
   historia: ["Evolución Metabólica nace de la necesidad"],
 };
 
+// La semblanza guardada es la misma de la plantilla pero en un solo bloque (sin párrafos).
+const sinEspacios = (t) => String(t || "").replace(/\s+/g, " ").trim();
+const enUnBloque = (guardada, nueva) => guardada !== nueva && sinEspacios(guardada) === sinEspacios(nueva);
+
 export function fusionar(plantilla, contenido) {
   const c = { ...(contenido || {}) };
   if (plantilla.siglas === "SAAPD" && plantilla.titulo === "SAAPD Honduras") {
@@ -137,13 +141,14 @@ export function fusionar(plantilla, contenido) {
         const n = { ...m };
         if (n.nombre === BIO_PALOMA.nombre_previo) n.nombre = BIO_PALOMA.nombre;
         if (!n.cargo) n.cargo = BIO_PALOMA.cargo;
-        if (!n.bio) n.bio = BIO_PALOMA.bio;
+        if (!n.bio || enUnBloque(n.bio, BIO_PALOMA.bio)) n.bio = BIO_PALOMA.bio;
         return n;
       }
       if (m?.foto !== "raquel") return m;
       const n = { ...m };
       if (n.cargo === BIO_RAQUEL_PREVIA.cargo) n.cargo = BIO_RAQUEL.cargo;
       if (typeof n.bio === "string" && n.bio.startsWith(BIO_RAQUEL_PREVIA.bio)) n.bio = BIO_RAQUEL.bio;
+      if (enUnBloque(n.bio, BIO_RAQUEL.bio)) n.bio = BIO_RAQUEL.bio;
       return n;
     });
   }
