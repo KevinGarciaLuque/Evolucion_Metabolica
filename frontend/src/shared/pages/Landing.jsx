@@ -3,6 +3,7 @@ import { getEstadisticasPublicas } from "../api/publicApi";
 import MetabolicHero from "../components/hero/MetabolicHero";
 import SobreNosotros from "../components/hero/SobreNosotros";
 import ContactoGlak from "../components/hero/ContactoGlak";
+import Nieve from "../components/Nieve";
 
 // Códigos de país que usan el esquema RENACED (login /renaced/login).
 // "hn" (Honduras) usa el sistema original de Evolución Metabólica (/login).
@@ -26,6 +27,7 @@ export default function Landing({ variant = "video" }) {
 
   return (
     <div style={{ background: "#0b3a6b" }}>
+      <Nieve />
       <MetabolicHero
         variant={variant} paises={paises} cargando={cargando}
         onPaisClick={(p) => window.location.assign(destinoDePais(p))} /* recarga completa: el navegador toma el manifest (app instalable) del país elegido */
