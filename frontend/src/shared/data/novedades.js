@@ -11,6 +11,16 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.31.1",
+    alcance: "global",
+    fecha: "2026-12-09",
+    titulo: "Copos de nieve grandes en la página web",
+    cambios: [
+      "La nevada ahora incluye copos grandes en forma de cristal que caen despacio",
+      "Dan efecto de profundidad sin tapar el contenido de la página",
+    ],
+  },
+  {
     version: "1.31.0",
     alcance: "global",
     fecha: "2026-12-09",

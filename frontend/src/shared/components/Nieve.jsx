@@ -15,7 +15,7 @@ export default function Nieve() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const canvas = ref.current;
     const ctx = canvas.getContext("2d");
-    let w = 0, h = 0, copos = [], raf = 0, t = 0;
+    let w = 0, h = 0, copos = [], grandes = [], raf = 0, t = 0;
 
     const crear = () => {
       const n = Math.round(Math.min(120, Math.max(35, (w * h) / 14000)));
@@ -28,12 +28,49 @@ export default function Nieve() {
         a: 0.35 + Math.random() * 0.5,
       }));
     };
+    // Copos grandes con forma de cristal: pocos, lentos y translúcidos (efecto "cerca de la cámara").
+    const crearGrandes = () => {
+      const n = w < 640 ? 3 : w < 1100 ? 5 : 8;
+      grandes = Array.from({ length: n }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: 14 + Math.random() * 26,
+        v: 0.25 + Math.random() * 0.3,
+        f: Math.random() * Math.PI * 2,
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 0.006,
+        a: 0.22 + Math.random() * 0.25,
+      }));
+    };
+    const cristal = (c) => {
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(c.rot);
+      ctx.strokeStyle = `rgba(255,255,255,${c.a})`;
+      ctx.shadowColor = "rgba(160,200,255,.9)";
+      ctx.shadowBlur = c.r * 0.6;
+      ctx.lineCap = "round";
+      ctx.lineWidth = Math.max(1.2, c.r * 0.08);
+      for (let i = 0; i < 6; i++) {
+        ctx.rotate(Math.PI / 3);
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(0, c.r);
+        for (const k of [0.45, 0.72]) { // ramitas
+          const y = c.r * k, l = c.r * 0.28;
+          ctx.moveTo(0, y); ctx.lineTo(l * 0.7, y + l);
+          ctx.moveTo(0, y); ctx.lineTo(-l * 0.7, y + l);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    };
     const ajustar = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = window.innerWidth; h = window.innerHeight;
       canvas.width = w * dpr; canvas.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       crear();
+      crearGrandes();
     };
     const dibujar = () => {
       t += 0.01;
@@ -49,6 +86,13 @@ export default function Nieve() {
         ctx.shadowBlur = 3;
         ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
         ctx.fill();
+      }
+      for (const c of grandes) {
+        c.y += c.v;
+        c.x += Math.sin(t * 0.6 + c.f) * 0.35;
+        c.rot += c.vr;
+        if (c.y > h + c.r * 2) { c.y = -c.r * 2; c.x = Math.random() * w; }
+        cristal(c);
       }
       raf = requestAnimationFrame(dibujar);
     };
