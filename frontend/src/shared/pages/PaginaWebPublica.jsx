@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import { getPaginaPublica } from "../api/publicApi";
 import PaginaWebVista from "./PaginaWebVista";
+import Nieve from "../components/Nieve";
 
 export default function PaginaWebPublica() {
   const { pais, sistema } = useParams();
@@ -21,5 +22,10 @@ export default function PaginaWebPublica() {
   if (estado === "no") return <Navigate to="/" replace />;
 
   // Recarga completa: el navegador toma el manifest (app instalable) del país.
-  return <PaginaWebVista pagina={pagina} onIniciarSesion={() => window.location.assign(pagina.login)} />;
+  return (
+    <>
+      <PaginaWebVista pagina={pagina} onIniciarSesion={() => window.location.assign(pagina.login)} />
+      <Nieve />
+    </>
+  );
 }
