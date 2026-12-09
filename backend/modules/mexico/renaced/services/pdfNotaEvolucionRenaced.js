@@ -9,6 +9,7 @@
 //  · receta         → hoja de receta: medicamentos con su indicación y los estudios por solicitar.
 import { createRequire } from "module";
 import fs from "fs";
+import { detectarInstituto, leerNotaInstituto } from "./pdfNotaInstitutoRenaced.js";
 import { ETIQUETAS, INSULINAS, ORALES, segmentarHistoria, traducirHistoria } from "./pdfHistoriaClinicaRenaced.js";
 
 const require = createRequire(import.meta.url);
@@ -342,6 +343,7 @@ export const TIPOS_DOCUMENTO = { nota_evolucion: "Nota de evolución", receta: "
 export async function parsearNotaEvolucion(ruta) {
   const parser = new PDFParse({ data: fs.readFileSync(ruta) });
   const data = await parser.getText();
+  if (detectarInstituto(data.text)) return leerNotaInstituto(data.text);   // Nota de evolución CE del INCMNSZ
   const tipo = detectarTipo(data.text);
   if (!tipo) {
     const e = new Error("No se reconoció una nota de evolución ni una receta en el PDF. Verifica que sea el PDF de la plataforma de la clínica, con texto (no una foto).");

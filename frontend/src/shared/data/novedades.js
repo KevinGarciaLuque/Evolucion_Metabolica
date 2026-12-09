@@ -11,6 +11,17 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.32.0",
+    alcance: "mexico",
+    fecha: "2026-12-09",
+    titulo: "Importar la «Nota de evolución CE» del Instituto Zubirán",
+    cambios: [
+      "En Nuevo paciente, el PDF «Nota de evolución CE» llena nombre, sexo, fecha de nacimiento, CURP, teléfono, estado, tipo de diabetes y antecedentes",
+      "En la consulta, el mismo PDF llena peso, talla, presión, cintura, cadera, laboratorio más reciente y tratamiento",
+      "El resto de la nota (alergias, complicaciones, plan, datos de la microinfusora) se muestra aparte para consulta",
+    ],
+  },
+  {
     version: "1.31.2",
     alcance: "global",
     fecha: "2026-12-09",

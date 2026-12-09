@@ -3,6 +3,7 @@
 // Probado con un PDF real; si otro PDF trae etiquetas distintas, el campo queda vacío (no se inventa).
 import { createRequire } from "module";
 import fs from "fs";
+import { detectarInstituto, leerNotaInstituto } from "./pdfNotaInstitutoRenaced.js";
 
 const require = createRequire(import.meta.url);
 const { PDFParse } = require("pdf-parse");
@@ -87,7 +88,7 @@ function fechaTexto(v) {          // "18 jul 2026" / "18 de julio de 2026" / "25
   const mes = MESES[m[2]] || MESES3[m[2].slice(0, 3)];
   return mes ? `${m[3]}-${pad(mes)}-${pad(m[1])}` : "";
 }
-const ESTADOS = { aguascalientes: "AS", "baja california": "BC", "baja california sur": "BS", campeche: "CC", chiapas: "CS", chihuahua: "CH", cdmx: "DF", "ciudad de mexico": "DF", "distrito federal": "DF",
+export const ESTADOS = { aguascalientes: "AS", "baja california": "BC", "baja california sur": "BS", campeche: "CC", chiapas: "CS", chihuahua: "CH", cdmx: "DF", "ciudad de mexico": "DF", "distrito federal": "DF",
   coahuila: "CL", colima: "CM", durango: "DG", guanajuato: "GT", guerrero: "GR", hidalgo: "HG", jalisco: "JC", "estado de mexico": "MC", edomex: "MC", michoacan: "MN", morelos: "MS", nayarit: "NT",
   "nuevo leon": "NL", oaxaca: "OC", puebla: "PL", queretaro: "QT", "quintana roo": "QR", "san luis potosi": "SP", sinaloa: "SL", sonora: "SR", tabasco: "TC", tamaulipas: "TS", tlaxcala: "TL",
   veracruz: "VZ", yucatan: "YN", zacatecas: "ZS" };
@@ -246,6 +247,7 @@ export function traducirHistoria(d) {
 export async function parsearHistoriaClinica(ruta) {
   const parser = new PDFParse({ data: fs.readFileSync(ruta) });
   const data = await parser.getText();
+  if (detectarInstituto(data.text)) return leerNotaInstituto(data.text);   // Nota de evolución CE del INCMNSZ (paciente nuevo)
   const seg = segmentarHistoria(data.text);
   if (!seg.personal || !(seg.pat || seg.heredo || seg.auto)) {
     const e = new Error("No se reconoció una historia clínica en el PDF. Verifica que sea el PDF de historia clínica con texto (no una foto).");
