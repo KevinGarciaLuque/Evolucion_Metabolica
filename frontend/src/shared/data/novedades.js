@@ -11,6 +11,15 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.32.1",
+    alcance: "global",
+    fecha: "2026-12-09",
+    titulo: "Nieve navideña también en el inicio de sesión",
+    cambios: [
+      "La nevada de temporada ahora también aparece en el inicio de sesión de México y de Honduras",
+    ],
+  },
+  {
     version: "1.32.0",
     alcance: "mexico",
     fecha: "2026-12-09",

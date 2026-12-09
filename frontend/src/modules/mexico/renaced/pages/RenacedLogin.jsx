@@ -1,5 +1,6 @@
 import { useState } from "react";
 import InstalarApp from "../../../../shared/components/InstalarApp";
+import Nieve from "../../../../shared/components/Nieve";
 import { useNavigate } from "react-router-dom";
 import { useRenacedAuth } from "../context/RenacedAuthContext";
 import { FiArrowLeft } from "react-icons/fi";
@@ -33,6 +34,7 @@ export default function RenacedLogin() {
 
   return (
     <div className="login-page login-page-mx">
+      <Nieve />
       <div className="login-aros" aria-hidden="true" />
 
       <div className="login-doctoras">
