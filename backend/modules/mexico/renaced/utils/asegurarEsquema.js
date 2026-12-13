@@ -53,6 +53,12 @@ const COLUMNAS = [
   ["consulta", "grasa_pct",          "DECIMAL(5,2) DEFAULT NULL"],
   ["consulta", "grasa_visceral",     "DECIMAL(5,2) DEFAULT NULL"],
   ["consulta", "perimetro_cefalico", "DECIMAL(5,2) DEFAULT NULL"],
+  // Detalle de los eventos agudos, como en el sistema anterior
+  ["evento", "eventos_semana",       "SMALLINT UNSIGNED DEFAULT NULL"],
+  ["evento", "convulsiones",         "CHAR(2) DEFAULT NULL"],
+  ["evento", "coma",                 "CHAR(2) DEFAULT NULL"],
+  ["evento", "perdida_conocimiento", "CHAR(2) DEFAULT NULL"],
+  ["evento", "dias_hospitalizacion", "SMALLINT UNSIGNED DEFAULT NULL"],
   // Consumo de tabaco, alcohol y vapeo: cantidad por frecuencia (DIARIO / SEMANAL / MENSUAL)
   ["toxicomanias", "tabaco_frecuencia",  "VARCHAR(8) DEFAULT NULL"],
   ["toxicomanias", "tabaco_cantidad",    "DECIMAL(7,2) DEFAULT NULL"],
@@ -78,6 +84,28 @@ const INDICES = [
 
 // Tablas nuevas que no existen en el sistema anterior.
 const TABLAS = [
+  // Respuestas Sí / No de eventos agudos (un "No" no genera evento, pero debe quedar registrado).
+  // `origen_cve` es el registro del sistema anterior, para no repetirlo al recuperar datos.
+  `CREATE TABLE IF NOT EXISTS evento_cuestionario (
+     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+     paciente_id BIGINT UNSIGNED NOT NULL,
+     consulta_id BIGINT UNSIGNED DEFAULT NULL,
+     fecha DATE NOT NULL,
+     hipo_leve CHAR(2) DEFAULT NULL,
+     hipo_nivel1 CHAR(2) DEFAULT NULL,
+     hipo_nivel2 CHAR(2) DEFAULT NULL,
+     hipo_inadvertida CHAR(2) DEFAULT NULL,
+     hipo_severa CHAR(2) DEFAULT NULL,
+     glucagon_disp CHAR(2) DEFAULT NULL,
+     glucagon_uso CHAR(2) DEFAULT NULL,
+     cetoacidosis CHAR(2) DEFAULT NULL,
+     hospitalizacion CHAR(2) DEFAULT NULL,
+     usuario_id INT UNSIGNED DEFAULT NULL,
+     origen_cve BIGINT UNSIGNED DEFAULT NULL,
+     fecha_captura DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+     UNIQUE KEY uq_origen (origen_cve),
+     INDEX idx_pac (paciente_id, fecha)
+   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   // Todos los resultados de un examen que no tienen columna propia en `laboratorio` (biometría, química, orina…)
   `CREATE TABLE IF NOT EXISTS laboratorio_resultado (
      id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,

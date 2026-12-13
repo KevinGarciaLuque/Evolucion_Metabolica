@@ -11,6 +11,18 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.36.0",
+    alcance: "mexico",
+    fecha: "2026-12-13",
+    titulo: "Eventos agudos completos y Estilo de vida con Educación",
+    cambios: [
+      "Eventos agudos pregunta lo mismo que el sistema anterior: hipoglucemias y sus manifestaciones, glucagón, cetoacidosis y hospitalización",
+      "Las respuestas No también quedan guardadas en el historial del paciente",
+      "Se pueden recuperar los datos de eventos del sistema anterior que faltaban, sin borrar nada",
+      "Estilo de vida y Educación ahora están en una sola sección",
+    ],
+  },
+  {
     version: "1.35.0",
     alcance: "mexico",
     fecha: "2026-12-13",

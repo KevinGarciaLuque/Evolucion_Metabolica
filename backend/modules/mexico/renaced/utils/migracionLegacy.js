@@ -14,6 +14,9 @@ const backupsDir = path.join(UPLOADS_PATH, "renaced_backups");
 
 const DB_TEMPORAL = "renaced1_import_tmp";
 
+// Completa lo que faltaba de Eventos; no borra nada, así que también se puede correr solo
+const PASO_EVENTOS_DETALLE = ["Detalle de eventos", "migrate_renaced_eventos_detalle.cjs"];
+
 // Orden exacto documentado en MIGRACION_RENACED.md
 const PASOS = [
   ["Esquema base",                  "migrate_renaced_mexico.cjs"],
@@ -25,6 +28,7 @@ const PASOS = [
   ["Diagnóstico completo",          "migrate_renaced_diagnostico_full.cjs"],
   ["Laboratorio completo",          "migrate_renaced_laboratorio_full.cjs"],
   ["Eventos",                       "migrate_renaced_evento_completo.cjs"],
+  PASO_EVENTOS_DETALLE,
   ["Evaluación complementaria",     "migrate_renaced_evaluacion_complementaria.cjs"],
   ["Monitoreo por periodo",         "migrate_renaced_monitoreo_periodo.cjs"],
   ["Tratamiento otros",             "migrate_renaced_tratamiento_otx.cjs"],
@@ -45,7 +49,7 @@ const TABLAS_A_VACIAR = [
   "tratamiento_hist_dosis", "tratamiento_oral", "tratamiento_otx", "tratamiento_ajuste_dosis_detalle",
   "tratamiento_ajuste_dosis", "monitoreo", "monitoreo_periodo", "antecedentes_go", "antecedente_embarazo",
   "estilovida", "toxicomanias", "patologia", "ccronica", "comorbilidad", "embarazo", "educacion",
-  "evento", "menarca", "resumen_dashboard", "paciente",
+  "evento", "evento_cuestionario", "menarca", "resumen_dashboard", "paciente",
 ];
 // Tablas con paciente_id que se conservan a propósito (datos creados en la app nueva o derivados)
 const TABLAS_CONSERVADAS = new Set(["escaneo_mcg", "alerta_riesgo", "auditoria", "_folios_respaldo"]);
@@ -156,10 +160,11 @@ function correrScript(t, archivo, envExtra) {
 // Inicia la migración en segundo plano y devuelve el id del trabajo.
 // cfg: { host, port, user, password, database } de la base destino (renaced_mexico)
 // modo: "fusionar" (conserva lo existente) | "actualizar" (vacía los datos de pacientes migrados y recarga todo)
+//       | "recuperar_eventos" (solo completa los datos de Eventos; no borra ni recarga nada)
 export function iniciarMigracionLegacy({ sqlText, cfg, pool, usuario, modo = "fusionar" }) {
   const id = crypto.randomUUID();
   const actualizar = modo === "actualizar";
-  const pasos = actualizar ? [...PASOS, PASO_FOLIOS] : PASOS;
+  const pasos = modo === "recuperar_eventos" ? [PASO_EVENTOS_DETALLE] : actualizar ? [...PASOS, PASO_FOLIOS] : PASOS;
   const t = {
     id, modo, estado: "corriendo", paso: "Preparando", pasoActual: 0, totalPasos: pasos.length + 2,
     porcentaje: 0, detalle: "",
@@ -173,7 +178,9 @@ export function iniciarMigracionLegacy({ sqlText, cfg, pool, usuario, modo = "fu
     try {
       log(t, actualizar
         ? "Modo ACTUALIZAR: se vaciarán los datos de pacientes y se recargarán desde el archivo."
-        : "Modo FUSIONAR: se conserva lo existente.");
+        : modo === "recuperar_eventos"
+          ? "Modo RECUPERAR EVENTOS: solo se completan datos faltantes, no se borra nada."
+          : "Modo FUSIONAR: se conserva lo existente.");
 
       // 1. Backup
       t.paso = "Respaldando base actual";
@@ -234,6 +241,8 @@ export function iniciarMigracionLegacy({ sqlText, cfg, pool, usuario, modo = "fu
         log(t, `▶ ${nombre} (${archivo})`);
         // Los folios guardados se restauran justo antes de asignar folio a los pacientes nuevos
         if (actualizar && archivo === PASO_FOLIOS[1]) await restaurarFolios(t, cfg);
+        // Las columnas y la tabla que llena este paso deben existir antes
+        if (archivo === PASO_EVENTOS_DETALLE[1]) await asegurarEsquema(pool, cfg.database, true);
         const code = await correrScript(t, archivo, envOrigen);
         if (code !== 0) throw new Error(`El paso "${nombre}" terminó con error (código ${code}). Revisa el detalle.`);
         t.pasoActual = 3 + i;

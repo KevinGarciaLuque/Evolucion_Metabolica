@@ -1,4 +1,5 @@
 import { textoConsumo } from "../utils/consumo";
+import { PREGUNTAS, detalleEvento, textoRespuesta } from "../utils/eventosAgudos";
 import { LAB_CAMPOS } from "../components/HojaConsulta";
 import { nombrePaciente } from "../utils/perfiles";
 import GraficasMCG from "../components/GraficasMCG";
@@ -32,6 +33,7 @@ import {
   getPatologia,
   getAntecedentesGO,
   getEventos,
+  getCuestionarioEventos,
   getEstiloVida,
   getToxicomanias,
   getReclasificaciones,
@@ -154,6 +156,7 @@ export default function RenacedPacienteDetalle() {
   const [patologia, setPatologia]   = useState([]);
   const [ago, setAgo]               = useState(null);
   const [eventos, setEventos]       = useState([]);
+  const [cuestionarios, setCuestionarios] = useState([]);
   const [estiloVida, setEstiloVida] = useState([]);
   const [toxicoList, setToxicoList] = useState([]);
   const [reclList, setReclList]     = useState([]);
@@ -232,7 +235,7 @@ export default function RenacedPacienteDetalle() {
     const nuevos = { "Comorbilidades": ()=>getComorbilidad(id).then(r=>setComorb(r.data||null)).catch(()=>{}),
                      "Patologías":     ()=>getPatologia(id).then(r=>setPatologia(r.data||[])).catch(()=>{}),
                      "Ant. G.O.":      ()=>getAntecedentesGO(id).then(r=>setAgo(r.data||null)).catch(()=>{}),
-                     "Eventos":        ()=>getEventos(id).then(r=>setEventos(r.data||[])).catch(()=>{}),
+                     "Eventos":        ()=>Promise.all([getEventos(id).then(r=>setEventos(r.data||[])), getCuestionarioEventos(id).then(r=>setCuestionarios(r.data||[]))]).catch(()=>{}),
                      "Estilo Vida":    ()=>getEstiloVida(id).then(r=>setEstiloVida(r.data||[])).catch(()=>{}),
                      "Toxicomanías":   ()=>getToxicomanias(id).then(r=>setToxicoList(r.data||[])).catch(()=>{}),
                      "Reclasificación":()=>getReclasificaciones(id).then(r=>setReclList(r.data||[])).catch(()=>{}),
@@ -1851,6 +1854,19 @@ export default function RenacedPacienteDetalle() {
       {/* ── Eventos (lectura) ─────────────────────────────────────────────────── */}
       {tab === "Eventos" && (
         <div>
+          {cuestionarios.length > 0 && (
+            <div className="card" style={{ marginBottom:12 }}>
+              <h3 style={{ marginTop:0 }}>Respuestas registradas</h3>
+              <div className="table-wrapper">
+                <table className="tabla">
+                  <thead><tr><th>Fecha</th>{PREGUNTAS.map(([k,l])=><th key={k}>{l}</th>)}</tr></thead>
+                  <tbody>{cuestionarios.map(q=>(
+                    <tr key={q.id}><td>{q.fecha?.slice(0,10)}</td>{PREGUNTAS.map(([k])=><td key={k}>{textoRespuesta(q[k])||"—"}</td>)}</tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            </div>
+          )}
           {eventos.length === 0 ? (
             <div className="card" style={{ textAlign:"center", padding:"40px 0", color:"#94a3b8" }}>
               <p style={{ margin:"0 0 16px" }}>Sin eventos registrados</p>
@@ -1865,6 +1881,7 @@ export default function RenacedPacienteDetalle() {
                 <span style={{ fontSize:11, color:"#94a3b8" }}>{ev.fecha?.slice(0,10) || ev.fecha_captura?.slice(0,10)}</span>
               </div>
               {ev.descripcion && <p style={{ margin:"4px 0 0", fontSize:13, color:"#374151" }}>{ev.descripcion}</p>}
+              {detalleEvento(ev) && <InfoRow label="Detalle" value={detalleEvento(ev)} />}
               {ev.gravedad && <InfoRow label="Gravedad" value={ev.gravedad} />}
               <InfoRow label="Requirió hospitalización" value={ev.requirio_hospitalizacion ? "Sí" : "No"} />
             </div>

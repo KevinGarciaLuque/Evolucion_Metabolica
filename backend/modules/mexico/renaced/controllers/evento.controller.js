@@ -1,6 +1,8 @@
 // Eventos agudos (hipoglucemia, cetoacidosis, hospitalización, uso de glucagón…).
 // Tabla evento: tipo, fecha, descripcion, gravedad, requirio_hospitalizacion (+ consulta_id opcional).
 
+import { asegurarEsquema } from "../utils/asegurarEsquema.js";
+
 export const TIPOS_EVENTO = [
   "HIPOGLUCEMIA_LEVE", "HIPOGLUCEMIA_NIVEL1", "HIPOGLUCEMIA_NIVEL2", "HIPOGLUCEMIA_SEVERA",
   "HIPOGLUCEMIA_INADVERTIDA", "CETOACIDOSIS", "HOSPITALIZACION", "USO_GLUCAGON",
@@ -22,6 +24,20 @@ export const getEventos = async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Error al obtener eventos" });
+  }
+};
+
+export const getCuestionario = async (req, res) => {
+  try {
+    await asegurarEsquema(req.db, req.usuario?.db_name || "mx");
+    const [rows] = await req.db.query(
+      "SELECT * FROM evento_cuestionario WHERE paciente_id = ? ORDER BY fecha DESC, id DESC",
+      [req.params.paciente_id]
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Error al obtener las respuestas de eventos" });
   }
 };
 

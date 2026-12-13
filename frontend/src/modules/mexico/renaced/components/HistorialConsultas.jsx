@@ -1,4 +1,5 @@
 import { textoConsumo } from "../utils/consumo";
+import { PREGUNTAS, detalleEvento, textoRespuesta } from "../utils/eventosAgudos";
 import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FiActivity, FiDroplet, FiHeart, FiShield, FiBookOpen, FiChevronDown, FiSun, FiWind, FiAlertTriangle } from "react-icons/fi";
@@ -139,11 +140,17 @@ function Detalle({ v }) {
         </Bloque>
       ))}
 
+      {(v.cuestionario || []).map((q) => (
+        <Bloque key={`q${q.id}`} icono={FiAlertTriangle} color="#ef4444" titulo="Respuestas de eventos">
+          {PREGUNTAS.map(([campo, etiqueta]) => <Dato key={campo} etiqueta={etiqueta} valor={textoRespuesta(q[campo])} />)}
+        </Bloque>
+      ))}
+
       {v.eventos.length > 0 && (
         <Bloque icono={FiAlertTriangle} color="#ef4444" titulo="Eventos agudos">
           {v.eventos.map((e) => (
             <div key={e.id} style={{ fontSize: 13, padding: "4px 0", borderBottom: "1px dashed #eef2f7" }}>
-              <strong>{NOMBRE_EVENTO[e.tipo] || e.tipo}</strong>
+              <strong>{NOMBRE_EVENTO[e.tipo] || e.tipo}</strong>{detalleEvento(e) && ` · ${detalleEvento(e)}`}
               <span style={{ color: C.slate }}> · {String(e.fecha).slice(0, 10)}{e.requirio_hospitalizacion ? " · requirió hospitalización" : ""}</span>
               {e.descripcion && <div style={{ color: C.slate, paddingLeft: 10 }}>{e.descripcion}</div>}
             </div>

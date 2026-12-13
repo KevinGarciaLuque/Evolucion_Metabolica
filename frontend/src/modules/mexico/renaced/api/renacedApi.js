@@ -132,6 +132,7 @@ export const getAntecedentesGO  = (pacId)       => api.get(`${BASE}/pacientes/${
 export const saveAntecedentesGO = (pacId, data) => api.put(`${BASE}/pacientes/${pacId}/antecedentes-go`, data);
 
 // ── Eventos (hipoglucemia, cetoacidosis, hospitalización) ─────────────────────
+export const getCuestionarioEventos = (pacId) => api.get(`${BASE}/pacientes/${pacId}/eventos/cuestionario`);
 export const getEventos    = (pacId)       => api.get(`${BASE}/pacientes/${pacId}/eventos`);
 export const createEvento  = (pacId, data) => api.post(`${BASE}/pacientes/${pacId}/eventos`, data);
 export const deleteEvento  = (pacId, id)   => api.delete(`${BASE}/pacientes/${pacId}/eventos/${id}`);

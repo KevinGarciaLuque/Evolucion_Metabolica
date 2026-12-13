@@ -71,6 +71,11 @@ function MigrarBDPHP() {
   }
 
   const mb = (n) => (n / 1048576).toFixed(1);
+  const textos = {
+    actualizar: { boton: "Actualizar base de datos", corriendo: "Actualizando…", titulo: "Confirmar actualización", si: "Sí, actualizar" },
+    recuperar_eventos: { boton: "Recuperar datos de eventos", corriendo: "Recuperando…", titulo: "Confirmar recuperación", si: "Sí, recuperar" },
+    fusionar: { boton: "Migrar base de datos", corriendo: "Migrando…", titulo: "Confirmar migración", si: "Sí, migrar" },
+  }[modo];
   const pctSubida = subida && subida.total ? Math.round((subida.cargado / subida.total) * 100) : 0;
   const pct = subida ? pctSubida : estado ? (estado.estado === "terminado" ? 100 : estado.porcentaje ?? 0) : 0;
   const titulo = subida ? "Subiendo archivo al servidor…"
@@ -90,6 +95,8 @@ function MigrarBDPHP() {
         {[
           ["actualizar", "Actualizar (recomendado)",
             "Vacía los datos de pacientes del sistema anterior y los carga de nuevo desde el archivo. Conserva usuarios, clínicas, catálogos y escaneos de monitores. Los pacientes que ya existían conservan su folio."],
+          ["recuperar_eventos", "Recuperar datos de eventos",
+            "No borra nada. Completa las respuestas de eventos, las manifestaciones de hipoglucemia severa y los días de hospitalización que faltaban."],
           ["fusionar", "Fusionar",
             "Agrega lo nuevo sin borrar nada. Puede duplicar registros de algunas tablas y no actualiza otras: úsalo solo si sabes por qué."],
         ].map(([valor, titulo, desc]) => (
@@ -114,7 +121,7 @@ function MigrarBDPHP() {
       <button className="btn btn-primary" style={{ display: "flex", alignItems: "center", gap: 6 }}
         disabled={!archivo || corriendo} onClick={() => setConfirmando(true)}>
         <HiOutlineDocumentArrowUp size={16} />
-        {corriendo ? (modo === "actualizar" ? "Actualizando…" : "Migrando…") : (modo === "actualizar" ? "Actualizar base de datos" : "Migrar base de datos")}
+        {corriendo ? textos.corriendo : textos.boton}
       </button>
 
       {mostrarBarra && (
@@ -146,13 +153,18 @@ function MigrarBDPHP() {
       {confirmando && (
         <div className="modal-overlay" onClick={() => setConfirmando(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>{modo === "actualizar" ? "Confirmar actualización" : "Confirmar migración"}</h3>
+            <h3>{textos.titulo}</h3>
             {modo === "actualizar" ? (
               <p style={{ color: "#64748b", marginBottom: 16 }}>
                 Se <strong>vaciarán los datos de pacientes</strong> (pacientes, consultas, laboratorio, tratamientos, etc.) y se cargarán de nuevo
                 desde <strong>{archivo?.name}</strong>. Los pacientes creados solo en esta aplicación (por ejemplo, de prueba) se eliminarán.
                 Usuarios, clínicas, catálogos y escaneos de monitores no se tocan. Se genera un respaldo antes. El proceso puede tardar varios minutos
                 y no debe cerrarse la página hasta que termine. ¿Continuar?
+              </p>
+            ) : modo === "recuperar_eventos" ? (
+              <p style={{ color: "#64748b", marginBottom: 16 }}>
+                Se leerá <strong>{archivo?.name}</strong> y solo se completarán los datos de eventos que faltan. No se borra nada.
+                Se genera un respaldo antes. ¿Continuar?
               </p>
             ) : (
               <p style={{ color: "#64748b", marginBottom: 16 }}>
@@ -162,7 +174,7 @@ function MigrarBDPHP() {
             )}
             <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
               <button className="btn btn-outline" onClick={() => setConfirmando(false)}>Cancelar</button>
-              <button className="btn btn-danger" onClick={handleIniciar}>{modo === "actualizar" ? "Sí, actualizar" : "Sí, migrar"}</button>
+              <button className="btn btn-danger" onClick={handleIniciar}>{textos.si}</button>
             </div>
           </div>
         </div>

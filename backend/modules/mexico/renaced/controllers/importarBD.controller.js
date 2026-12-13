@@ -97,7 +97,7 @@ export async function iniciarMigracionPHP(req, res) {
     cfg: { host: dbHost, port: process.env.DB_PORT, user: process.env.DB_USER, password: process.env.DB_PASSWORD, database: dbName },
     pool: getTenantPool(dbName, dbHost),
     usuario: req.usuario.email || req.usuario.id,
-    modo: req.body?.modo === "actualizar" ? "actualizar" : "fusionar",
+    modo: ["actualizar", "recuperar_eventos"].includes(req.body?.modo) ? req.body.modo : "fusionar",
   });
   res.status(202).json({ id });
 }

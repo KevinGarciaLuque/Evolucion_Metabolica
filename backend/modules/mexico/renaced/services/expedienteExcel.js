@@ -45,7 +45,7 @@ const CATALOGOS = {
 const INTERNAS = new Set([
   "id", "paciente_id", "consulta_id", "usuario_id", "laboratorio_id", "tratamiento_id", "ajuste_id",
   "unidad_servicio_id", "tratamiento_cve_origen", "archivo", "archivo_pdf", "hash_sha256", "tamano",
-  "texto_extraido", "extras", "aviso_ruta", "consentimiento_ruta",
+  "texto_extraido", "extras", "origen_cve", "aviso_ruta", "consentimiento_ruta",
 ]);
 
 // Perfiles sin identidad: además se quitan los campos que identifican y los textos libres
@@ -103,6 +103,7 @@ const SECCIONES = [
   ["Estilo de vida", "estilovida", "fecha_captura DESC"],
   ["Toxicomanías", "toxicomanias", "fecha_captura DESC"],
   ["Eventos", "evento", "fecha DESC"],
+  ["Respuestas de eventos", "evento_cuestionario", "fecha DESC"],
   ["Automonitoreo", "monitoreo_periodo", "fecha_registro DESC"],
   ["Glucometrías", "monitoreo", "fecha DESC, hora DESC"],
   ["Reportes MCG", "escaneo_mcg", "fecha DESC"],

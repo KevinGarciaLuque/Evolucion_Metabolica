@@ -6,10 +6,12 @@ import { hoyISO } from "../../../../shared/utils/zonaHoraria";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
-  FiActivity, FiDroplet, FiHeart, FiShield, FiBookOpen, FiCalendar, FiCheck, FiPlus, FiX, FiSun, FiWind, FiAlertTriangle,
+  FiActivity, FiDroplet, FiHeart, FiShield, FiCalendar, FiCheck, FiPlus, FiX, FiSun, FiWind, FiAlertTriangle,
 } from "react-icons/fi";
 import SeccionAcordeon from "./SeccionAcordeon";
 import ToxicomaniasCampos from "./ToxicomaniasCampos";
+import EventosAgudosCampos from "./EventosAgudosCampos";
+import { AGUDOS_INIT, armarEventos } from "../utils/eventosAgudos";
 import { escanearExamenPDF, createHojaConsulta, getConsultas, getTratamiento, getToxicomanias, getMedicoActual } from "../api/renacedApi";
 
 const C = { violet: "#6366f1", green: "#22c55e", slate: "#64748b" };
@@ -48,15 +50,9 @@ const INIT = {
     tabaco: "", tabaco_frecuencia: "", tabaco_cantidad: "", tabaco_anios: "", alcohol: "", alcohol_frecuencia: "", alcohol_cantidad: "",
     vape: "", vape_frecuencia: "", vape_cantidad: "", drogas: "", observaciones: "",
   },
-  eventos: [],
+  agudos: AGUDOS_INIT,
 };
 
-const TIPOS_EVENTO = [
-  ["HIPOGLUCEMIA_LEVE", "Hipoglucemia leve"], ["HIPOGLUCEMIA_NIVEL1", "Hipoglucemia nivel 1 (54-70)"],
-  ["HIPOGLUCEMIA_NIVEL2", "Hipoglucemia nivel 2 (<54)"], ["HIPOGLUCEMIA_SEVERA", "Hipoglucemia severa"],
-  ["HIPOGLUCEMIA_INADVERTIDA", "Hipoglucemia inadvertida"], ["CETOACIDOSIS", "Cetoacidosis"],
-  ["HOSPITALIZACION", "Hospitalización"], ["USO_GLUCAGON", "Uso de glucagón"],
-];
 const SINOSD = [["", "—"], ["SI", "Sí"], ["NO", "No"], ["SD", "Se desconoce"]];
 
 function Campo({ label, children, ancho }) {
@@ -210,8 +206,8 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
   const llenoEdu = lleno(f.edu.tema);
   const llenoEstilo = Object.values(f.estilo).some(lleno);
   const llenoTox = JSON.stringify(f.tox) !== JSON.stringify(toxOriginal);
-  const llenoEventos = f.eventos.some((e) => lleno(e.tipo));
-  const totalConDatos = [llenoVisita, llenoLab, llenoTrat, llenoEval, llenoEdu, llenoEstilo, llenoTox, llenoEventos].filter(Boolean).length;
+  const llenoEventos = Object.values(f.agudos).some(lleno);
+  const totalConDatos = [llenoVisita, llenoLab, llenoTrat, llenoEval, llenoEstilo || llenoEdu, llenoTox, llenoEventos].filter(Boolean).length;
 
   async function guardar() {
     setError("");
@@ -229,7 +225,7 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
         educacion: llenoEdu ? f.edu : null,
         estilo_vida: llenoEstilo ? f.estilo : null,
         toxicomanias: llenoTox ? f.tox : null,
-        eventos: f.eventos.filter((e) => lleno(e.tipo)),
+        ...(llenoEventos ? armarEventos(f.agudos, fecha) : {}),
       };
       const { data } = await createHojaConsulta(pacienteId, payload);
       setResultado(data);
@@ -475,23 +471,9 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
         </div>
       </SeccionAcordeon>
 
-      {/* 5 · Educación */}
-      <SeccionAcordeon icono={FiBookOpen} color="#10b981" titulo="Educación" descripcion="Sesión educativa en diabetes" abierta={!!abiertas.edu} onToggle={() => alternar("edu")} estado={llenoEdu}>
-        <div style={grid(200)}>
-          <Campo label="Tema" ancho={2}><input type="text" value={f.edu.tema} onChange={(e) => set("edu", "tema", e.target.value)} placeholder="ej. Conteo de carbohidratos, ajuste de dosis…" /></Campo>
-          <Campo label="Modalidad">
-            <select value={f.edu.modalidad} onChange={(e) => set("edu", "modalidad", e.target.value)}>
-              <option value="">Seleccionar</option>{["Individual", "Grupal", "Virtual", "Taller"].map((m) => <option key={m} value={m}>{m}</option>)}
-            </select>
-          </Campo>
-          <Campo label="Duración (min)"><input type="number" value={f.edu.duracion_min} onChange={(e) => set("edu", "duracion_min", e.target.value)} /></Campo>
-          <Campo label="Educador"><input type="text" value={f.edu.educador} onChange={(e) => set("edu", "educador", e.target.value)} /></Campo>
-          <Campo label="Observaciones" ancho={2}><textarea rows={2} value={f.edu.observaciones} onChange={(e) => set("edu", "observaciones", e.target.value)} style={{ resize: "vertical" }} /></Campo>
-        </div>
-      </SeccionAcordeon>
-
-      {/* 6 · Estilo de vida */}
-      <SeccionAcordeon icono={FiSun} color="#f97316" titulo="Estilo de vida" descripcion="Actividad física y dieta" abierta={!!abiertas.estilo} onToggle={() => alternar("estilo")} estado={llenoEstilo}>
+      {/* 5 · Estilo de vida y Educación */}
+      <SeccionAcordeon icono={FiSun} color="#f97316" titulo="Estilo de vida y Educación" descripcion="Actividad física, dieta y sesión educativa en diabetes" abierta={!!abiertas.estilo} onToggle={() => alternar("estilo")} estado={llenoEstilo || llenoEdu}>
+        <div style={subt}>Estilo de vida</div>
         <div style={grid(200)}>
           <Campo label="¿Realiza actividad física?">
             <select value={f.estilo.actividad_fisica} onChange={(e) => set("estilo", "actividad_fisica", e.target.value)}>
@@ -507,31 +489,29 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
           </Campo>
           <Campo label="Tipo de dieta"><input type="text" value={f.estilo.tipo_dieta} onChange={(e) => set("estilo", "tipo_dieta", e.target.value)} placeholder="ej. conteo de carbohidratos" /></Campo>
         </div>
+
+        <div style={{ ...subt, marginTop: 18 }}>Educación</div>
+        <div style={grid(200)}>
+          <Campo label="Tema" ancho={2}><input type="text" value={f.edu.tema} onChange={(e) => set("edu", "tema", e.target.value)} placeholder="ej. Uso del glucómetro, ajuste de dosis…" /></Campo>
+          <Campo label="Modalidad">
+            <select value={f.edu.modalidad} onChange={(e) => set("edu", "modalidad", e.target.value)}>
+              <option value="">Seleccionar</option>{["Individual", "Grupal", "Virtual", "Taller"].map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
+          </Campo>
+          <Campo label="Duración (min)"><input type="number" value={f.edu.duracion_min} onChange={(e) => set("edu", "duracion_min", e.target.value)} /></Campo>
+          <Campo label="Educador"><input type="text" value={f.edu.educador} onChange={(e) => set("edu", "educador", e.target.value)} /></Campo>
+          <Campo label="Observaciones" ancho={2}><textarea rows={2} value={f.edu.observaciones} onChange={(e) => set("edu", "observaciones", e.target.value)} style={{ resize: "vertical" }} /></Campo>
+        </div>
       </SeccionAcordeon>
 
-      {/* 7 · Toxicomanías */}
+      {/* 6 · Toxicomanías */}
       <SeccionAcordeon icono={FiWind} color="#64748b" titulo="Toxicomanías" descripcion="Tabaco, alcohol, vape y drogas (se actualiza el registro del paciente)" abierta={!!abiertas.tox} onToggle={() => alternar("tox")} estado={llenoTox} etiqueta={llenoTox ? "✓ Modificado" : toxOriginal.tabaco || toxOriginal.alcohol || toxOriginal.vape || toxOriginal.drogas ? "Registrado" : "Sin datos"}>
         <ToxicomaniasCampos valor={f.tox} onChange={(tox) => setF((p) => ({ ...p, tox }))} />
       </SeccionAcordeon>
 
-      {/* 8 · Eventos */}
-      <SeccionAcordeon icono={FiAlertTriangle} color="#ef4444" titulo="Eventos agudos" descripcion="Hipoglucemias, cetoacidosis, hospitalizaciones, uso de glucagón" abierta={!!abiertas.eventos} onToggle={() => alternar("eventos")} estado={llenoEventos} etiqueta={llenoEventos ? `✓ ${f.eventos.filter((e) => lleno(e.tipo)).length} por guardar` : "Sin datos"}>
-        {f.eventos.map((ev, idx) => (
-          <div key={idx} style={{ ...grid(170), alignItems: "end", marginBottom: 10, paddingBottom: 10, borderBottom: "1px dashed #eef2f7" }}>
-            <Campo label="Tipo de evento">
-              <select value={ev.tipo} onChange={(e) => setF((p) => ({ ...p, eventos: p.eventos.map((x, k) => (k === idx ? { ...x, tipo: e.target.value } : x)) }))}>
-                <option value="">— Seleccionar —</option>{TIPOS_EVENTO.map(([id, l]) => <option key={id} value={id}>{l}</option>)}
-              </select>
-            </Campo>
-            <Campo label="Fecha del evento"><input type="date" value={ev.fecha || fecha} onChange={(e) => setF((p) => ({ ...p, eventos: p.eventos.map((x, k) => (k === idx ? { ...x, fecha: e.target.value } : x)) }))} /></Campo>
-            <Campo label="Descripción / causa"><input type="text" value={ev.descripcion} onChange={(e) => setF((p) => ({ ...p, eventos: p.eventos.map((x, k) => (k === idx ? { ...x, descripcion: e.target.value } : x)) }))} /></Campo>
-            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, paddingBottom: 9 }}>
-              <input type="checkbox" checked={!!ev.requirio_hospitalizacion} onChange={(e) => setF((p) => ({ ...p, eventos: p.eventos.map((x, k) => (k === idx ? { ...x, requirio_hospitalizacion: e.target.checked } : x)) }))} /> Requirió hospitalización
-            </label>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setF((p) => ({ ...p, eventos: p.eventos.filter((_, k) => k !== idx) }))} title="Quitar"><FiX /></button>
-          </div>
-        ))}
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setF((p) => ({ ...p, eventos: [...p.eventos, { tipo: "", fecha: "", descripcion: "", requirio_hospitalizacion: false }] }))}><FiPlus /> Agregar evento</button>
+      {/* 7 · Eventos */}
+      <SeccionAcordeon icono={FiAlertTriangle} color="#ef4444" titulo="Eventos agudos" descripcion="Hipoglucemias, glucagón, cetoacidosis y hospitalizaciones" abierta={!!abiertas.eventos} onToggle={() => alternar("eventos")} estado={llenoEventos}>
+        <EventosAgudosCampos valor={f.agudos} onChange={(campo, v) => set("agudos", campo, v)} fecha={fecha} />
       </SeccionAcordeon>
 
       {!fichaPrimero && children}

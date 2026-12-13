@@ -31,6 +31,11 @@ const GRAVEDAD_POR_TIPO = {
   HIPOGLUCEMIA_NIVEL2: "NIVEL 2", HIPOGLUCEMIA_INADVERTIDA: "INADVERTIDA",
 };
 
+const PREGUNTAS_EVENTO = [
+  "hipo_leve", "hipo_nivel1", "hipo_nivel2", "hipo_inadvertida", "hipo_severa",
+  "glucagon_disp", "glucagon_uso", "cetoacidosis", "hospitalizacion",
+];
+
 const vacio = (v) => v === undefined || v === null || String(v).trim() === "";
 const valor = (v) => (vacio(v) ? null : v);
 const hayDatos = (obj, cols) => !!obj && cols.some((c) => !vacio(obj[c]));
@@ -47,7 +52,7 @@ function errorValidacion(mensaje) {
  * @param {{pacienteId:string|number, usuarioId?:number|null, medicoCurp?:string, datos:object}} p
  */
 export async function guardarHojaConsulta(conn, { pacienteId, usuarioId = null, medicoCurp = "", datos }) {
-  const { fecha_consulta, visita = {}, laboratorio, tratamiento, evaluacion, educacion, estilo_vida, toxicomanias, eventos } = datos || {};
+  const { fecha_consulta, visita = {}, laboratorio, tratamiento, evaluacion, educacion, estilo_vida, toxicomanias, eventos, cuestionario } = datos || {};
   if (!fecha_consulta || !FECHA_RE.test(fecha_consulta)) {
     throw errorValidacion("La fecha de la consulta es obligatoria");
   }
@@ -193,13 +198,24 @@ export async function guardarHojaConsulta(conn, { pacienteId, usuarioId = null, 
   const evs = (eventos || []).filter((e) => !vacio(e.tipo));
   for (const e of evs) {
     await conn.query(
-      `INSERT INTO evento (paciente_id, consulta_id, tipo, fecha, descripcion, gravedad, requirio_hospitalizacion, usuario_id)
-       VALUES (?,?,?,?,?,?,?,?)`,
+      `INSERT INTO evento (paciente_id, consulta_id, tipo, fecha, descripcion, gravedad, requirio_hospitalizacion,
+                           eventos_semana, convulsiones, coma, perdida_conocimiento, dias_hospitalizacion, usuario_id)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       [pacienteId, consultaId, e.tipo, e.fecha || fecha_consulta, valor(e.descripcion),
-        GRAVEDAD_POR_TIPO[e.tipo] || null, e.requirio_hospitalizacion ? 1 : 0, usuarioId]
+        GRAVEDAD_POR_TIPO[e.tipo] || null, e.requirio_hospitalizacion ? 1 : 0,
+        valor(e.eventos_semana), valor(e.convulsiones), valor(e.coma), valor(e.perdida_conocimiento),
+        valor(e.dias_hospitalizacion), usuarioId]
     );
   }
-  if (evs.length) guardado.push("eventos");
+  const respondio = hayDatos(cuestionario, PREGUNTAS_EVENTO);
+  if (respondio) {
+    const cols = ["paciente_id", "consulta_id", "fecha", ...PREGUNTAS_EVENTO, "usuario_id"];
+    await conn.query(
+      `INSERT INTO evento_cuestionario (${cols.join(",")}) VALUES (${cols.map(() => "?").join(",")})`,
+      [pacienteId, consultaId, fecha_consulta, ...PREGUNTAS_EVENTO.map((c) => valor(cuestionario[c])), usuarioId]
+    );
+  }
+  if (evs.length || respondio) guardado.push("eventos");
 
   return { consulta_id: consultaId, guardado };
 }

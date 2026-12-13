@@ -59,6 +59,13 @@ export async function armarHistorial(db, pacienteId) {
   const [toxs] = await db.query("SELECT * FROM toxicomanias WHERE paciente_id = ?", [pacienteId]);
   const [eventos] = await db.query("SELECT * FROM evento WHERE paciente_id = ?", [pacienteId]);
 
+  let cuestionarios = [];
+  try {
+    [cuestionarios] = await db.query("SELECT * FROM evento_cuestionario WHERE paciente_id = ?", [pacienteId]);
+  } catch (e) {
+    if (e.code !== "ER_NO_SUCH_TABLE") throw e;
+  }
+
   const fechaDeConsulta = new Map(consultas.map((c) => [String(c.id), dia(c.fecha_consulta)]));
   const visitas = new Map();
   const visita = (fecha) => {
@@ -66,7 +73,7 @@ export async function armarHistorial(db, pacienteId) {
       visitas.set(fecha, {
         fecha, consulta_id: null, visita: null,
         laboratorio: [], tratamiento: [], evaluacion: [], educacion: [],
-        estilo_vida: [], toxicomanias: [], eventos: [],
+        estilo_vida: [], toxicomanias: [], eventos: [], cuestionario: [],
       });
     }
     return visitas.get(fecha);
@@ -95,6 +102,7 @@ export async function armarHistorial(db, pacienteId) {
   soloLigadas(estilos, "estilo_vida");
   soloLigadas(toxs, "toxicomanias");
   for (const e of eventos) visita(fechaDe(e, e.fecha)).eventos.push(e);
+  for (const q of cuestionarios) visita(fechaDe(q, q.fecha)).cuestionario.push(q);
   for (const t of trats) {
     visita(fechaDe(t, t.fecha_inicio)).tratamiento.push({ ...t, tipo: "principal", insulinas: insPorTrat[t.id] || [] });
   }
