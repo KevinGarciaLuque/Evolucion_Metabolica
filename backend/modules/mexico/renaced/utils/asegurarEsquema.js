@@ -53,6 +53,15 @@ const COLUMNAS = [
   ["consulta", "grasa_pct",          "DECIMAL(5,2) DEFAULT NULL"],
   ["consulta", "grasa_visceral",     "DECIMAL(5,2) DEFAULT NULL"],
   ["consulta", "perimetro_cefalico", "DECIMAL(5,2) DEFAULT NULL"],
+  // Consumo de tabaco, alcohol y vapeo: cantidad por frecuencia (DIARIO / SEMANAL / MENSUAL)
+  ["toxicomanias", "tabaco_frecuencia",  "VARCHAR(8) DEFAULT NULL"],
+  ["toxicomanias", "tabaco_cantidad",    "DECIMAL(7,2) DEFAULT NULL"],
+  ["toxicomanias", "tabaco_anios",       "DECIMAL(4,1) DEFAULT NULL"],
+  ["toxicomanias", "alcohol_frecuencia", "VARCHAR(8) DEFAULT NULL"],
+  ["toxicomanias", "alcohol_cantidad",   "DECIMAL(7,2) DEFAULT NULL"],
+  ["toxicomanias", "vape",               "CHAR(2) DEFAULT NULL"],
+  ["toxicomanias", "vape_frecuencia",    "VARCHAR(8) DEFAULT NULL"],
+  ["toxicomanias", "vape_cantidad",      "DECIMAL(7,2) DEFAULT NULL"],
 ];
 
 // Índices para agrupar/consultar por consulta

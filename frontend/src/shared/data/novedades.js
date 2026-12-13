@@ -11,6 +11,17 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.35.0",
+    alcance: "mexico",
+    fecha: "2026-12-13",
+    titulo: "Consumo de tabaco, alcohol y vapeador",
+    cambios: [
+      "En Toxicomanías se registra la cantidad de tabaco, alcohol y vape de forma diaria, semanal o mensual",
+      "Se calcula solo cuánto consume al día, a la semana y al mes, y el índice tabáquico",
+      "Nueva opción de vapeador (vape)",
+    ],
+  },
+  {
     version: "1.34.0",
     alcance: "mexico",
     fecha: "2026-12-13",

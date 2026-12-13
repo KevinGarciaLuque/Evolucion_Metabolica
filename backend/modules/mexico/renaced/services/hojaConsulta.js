@@ -21,7 +21,10 @@ const EVAL_COLS = [
 ];
 
 const ESTILO_COLS = ["actividad_fisica", "tipo_actividad", "minutos_semana", "dieta_especial", "tipo_dieta"];
-const TOX_COLS = ["tabaco", "alcohol", "drogas", "observaciones"];
+const TOX_COLS = [
+  "tabaco", "tabaco_frecuencia", "tabaco_cantidad", "tabaco_anios", "alcohol", "alcohol_frecuencia", "alcohol_cantidad",
+  "vape", "vape_frecuencia", "vape_cantidad", "drogas", "observaciones",
+];
 // Misma convención que la importación del sistema anterior
 const GRAVEDAD_POR_TIPO = {
   HIPOGLUCEMIA_LEVE: "LEVE", HIPOGLUCEMIA_NIVEL1: "NIVEL 1",

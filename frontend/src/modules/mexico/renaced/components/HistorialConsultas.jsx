@@ -1,3 +1,4 @@
+import { textoConsumo } from "../utils/consumo";
 import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FiActivity, FiDroplet, FiHeart, FiShield, FiBookOpen, FiChevronDown, FiSun, FiWind, FiAlertTriangle } from "react-icons/fi";
@@ -130,8 +131,9 @@ function Detalle({ v }) {
 
       {v.toxicomanias.map((t) => (
         <Bloque key={`x${t.id}`} icono={FiWind} color="#64748b" titulo="Toxicomanías">
-          <Dato etiqueta="Tabaco" valor={SINO[t.tabaco] || t.tabaco} />
-          <Dato etiqueta="Alcohol" valor={SINO[t.alcohol] || t.alcohol} />
+          <Dato etiqueta="Tabaco" valor={textoConsumo(t, "tabaco")} />
+          <Dato etiqueta="Alcohol" valor={textoConsumo(t, "alcohol")} />
+          <Dato etiqueta="Vape" valor={textoConsumo(t, "vape")} />
           <Dato etiqueta="Drogas" valor={SINO[t.drogas] || t.drogas} />
           <Dato etiqueta="Observaciones" valor={t.observaciones} />
         </Bloque>

@@ -9,6 +9,7 @@ import {
   FiActivity, FiDroplet, FiHeart, FiShield, FiBookOpen, FiCalendar, FiCheck, FiPlus, FiX, FiSun, FiWind, FiAlertTriangle,
 } from "react-icons/fi";
 import SeccionAcordeon from "./SeccionAcordeon";
+import ToxicomaniasCampos from "./ToxicomaniasCampos";
 import { escanearExamenPDF, createHojaConsulta, getConsultas, getTratamiento, getToxicomanias, getMedicoActual } from "../api/renacedApi";
 
 const C = { violet: "#6366f1", green: "#22c55e", slate: "#64748b" };
@@ -43,7 +44,10 @@ const INIT = {
   evalu: { retinopatia_id: "", edema_macular: "", nefropatia_id: "", neuropatia_id: "", pie_diabetico_id: "", enf_cardiovascular_id: "", observaciones: "" },
   edu: { tema: "", modalidad: "", duracion_min: "", educador: "", observaciones: "" },
   estilo: { actividad_fisica: "", tipo_actividad: "", minutos_semana: "", dieta_especial: "", tipo_dieta: "" },
-  tox: { tabaco: "", alcohol: "", drogas: "", observaciones: "" },
+  tox: {
+    tabaco: "", tabaco_frecuencia: "", tabaco_cantidad: "", tabaco_anios: "", alcohol: "", alcohol_frecuencia: "", alcohol_cantidad: "",
+    vape: "", vape_frecuencia: "", vape_cantidad: "", drogas: "", observaciones: "",
+  },
   eventos: [],
 };
 
@@ -144,7 +148,7 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
   function cargarTox() {
     getToxicomanias(pacienteId).then((r) => {
       const t = r.data?.[0];
-      const base = t ? { tabaco: t.tabaco || "", alcohol: t.alcohol || "", drogas: t.drogas || "", observaciones: t.observaciones || "" } : INIT.tox;
+      const base = t ? Object.fromEntries(Object.keys(INIT.tox).map((k) => [k, t[k] ?? ""])) : INIT.tox;
       setToxOriginal(base);
       setF((p) => ({ ...p, tox: base }));
     }).catch(() => {});
@@ -506,17 +510,8 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
       </SeccionAcordeon>
 
       {/* 7 · Toxicomanías */}
-      <SeccionAcordeon icono={FiWind} color="#64748b" titulo="Toxicomanías" descripcion="Tabaco, alcohol y drogas (se actualiza el registro del paciente)" abierta={!!abiertas.tox} onToggle={() => alternar("tox")} estado={llenoTox} etiqueta={llenoTox ? "✓ Modificado" : toxOriginal.tabaco || toxOriginal.alcohol || toxOriginal.drogas ? "Registrado" : "Sin datos"}>
-        <div style={grid(180)}>
-          {[["Tabaco", "tabaco"], ["Alcohol", "alcohol"], ["Drogas", "drogas"]].map(([label, campo]) => (
-            <Campo key={campo} label={label}>
-              <select value={f.tox[campo]} onChange={(e) => set("tox", campo, e.target.value)}>
-                {SINOSD.map(([id, l]) => <option key={id} value={id}>{l}</option>)}
-              </select>
-            </Campo>
-          ))}
-          <Campo label="Observaciones" ancho={2}><input type="text" value={f.tox.observaciones} onChange={(e) => set("tox", "observaciones", e.target.value)} /></Campo>
-        </div>
+      <SeccionAcordeon icono={FiWind} color="#64748b" titulo="Toxicomanías" descripcion="Tabaco, alcohol, vape y drogas (se actualiza el registro del paciente)" abierta={!!abiertas.tox} onToggle={() => alternar("tox")} estado={llenoTox} etiqueta={llenoTox ? "✓ Modificado" : toxOriginal.tabaco || toxOriginal.alcohol || toxOriginal.vape || toxOriginal.drogas ? "Registrado" : "Sin datos"}>
+        <ToxicomaniasCampos valor={f.tox} onChange={(tox) => setF((p) => ({ ...p, tox }))} />
       </SeccionAcordeon>
 
       {/* 8 · Eventos */}

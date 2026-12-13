@@ -1,3 +1,4 @@
+import { textoConsumo } from "../utils/consumo";
 import { LAB_CAMPOS } from "../components/HojaConsulta";
 import { nombrePaciente } from "../utils/perfiles";
 import GraficasMCG from "../components/GraficasMCG";
@@ -1912,12 +1913,13 @@ export default function RenacedPacienteDetalle() {
           ) : (
             <div className="card">
               <div className="table-wrapper">
-                <table className="tabla"><thead><tr><th>Fecha</th><th>Tabaco</th><th>Alcohol</th><th>Drogas</th><th>Observaciones</th></tr></thead>
+                <table className="tabla"><thead><tr><th>Fecha</th><th>Tabaco</th><th>Alcohol</th><th>Vape</th><th>Drogas</th><th>Observaciones</th></tr></thead>
                   <tbody>{toxicoList.map(r=>(
                     <tr key={r.id}>
                       <td>{r.fecha_captura?.slice(0,10)}</td>
-                      <td>{r.tabaco||"—"}</td>
-                      <td>{r.alcohol||"—"}</td>
+                      <td>{textoConsumo(r,"tabaco")||"—"}</td>
+                      <td>{textoConsumo(r,"alcohol")||"—"}</td>
+                      <td>{textoConsumo(r,"vape")||"—"}</td>
                       <td>{r.drogas||"—"}</td>
                       <td>{r.observaciones||"—"}</td>
                     </tr>
