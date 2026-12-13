@@ -778,9 +778,9 @@ export default function RenacedConsultasClinical() {
             <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))", gap:14 }}>
               <Campo label="Menarca (años)"><input type="number" value={ago.menarca||""} onChange={e=>setAgo(f=>({...f,menarca:e.target.value}))} min="8" max="20" /></Campo>
               <Campo label="FUM"><input type="date" value={ago.fum||""} onChange={e=>setAgo(f=>({...f,fum:e.target.value}))} /></Campo>
-              <Campo label="VISA (vive en área de influencia)">
+              <Campo label="Vida sexual activa">
                 <select value={ago.visa||""} onChange={e=>setAgo(f=>({...f,visa:e.target.value}))}>
-                  <option value="">—</option><option>SI</option><option>NO</option><option>SD</option>
+                  <option value="">—</option><option>SI</option><option>NO</option><option value="SD">SE DESCONOCE</option>
                 </select>
               </Campo>
               <Campo label="MAC (método anticonceptivo)">

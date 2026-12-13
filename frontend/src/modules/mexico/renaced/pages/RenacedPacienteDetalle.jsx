@@ -1820,7 +1820,7 @@ export default function RenacedPacienteDetalle() {
                 <h3 style={{ margin:"0 0 12px", fontSize:"0.9rem", color:"#6366f1" }}>Datos Ginecológicos</h3>
                 <InfoRow label="Menarca" value={ago.menarca?`${ago.menarca} años`:null} />
                 <InfoRow label="FUM" value={ago.fum?.slice(0,10)} />
-                <InfoRow label="VISA" value={ago.visa} />
+                <InfoRow label="Vida sexual activa" value={ago.visa === "SD" ? "SE DESCONOCE" : ago.visa} />
                 <InfoRow label="MAC" value={ago.mac} />
                 <InfoRow label="Hijos > 4 kg" value={ago.peso_4000} />
                 <InfoRow label="Menopausia" value={ago.menopausia} />

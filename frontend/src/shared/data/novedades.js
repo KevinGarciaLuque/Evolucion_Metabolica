@@ -11,6 +11,15 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.39.4",
+    alcance: "mexico",
+    fecha: "2026-12-13",
+    titulo: "Vida sexual activa en antecedentes ginecobstétricos",
+    cambios: [
+      "El campo que aparecía como VISA (vive en área de influencia) ahora se llama correctamente Vida sexual activa",
+    ],
+  },
+  {
     version: "1.39.3",
     alcance: "mexico",
     fecha: "2026-12-13",
