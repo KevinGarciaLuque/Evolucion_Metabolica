@@ -1,4 +1,5 @@
 import HistorialTratamiento from "../components/HistorialTratamiento";
+import DetalleEscaneo from "../components/DetalleEscaneo";
 import { useRenacedAuth } from "../context/RenacedAuthContext";
 import { esSoloLectura } from "../utils/perfiles";
 import { textoConsumo } from "../utils/consumo";
@@ -1168,25 +1169,7 @@ export default function RenacedPacienteDetalle() {
                       {abierto && (
                         <tr>
                           <td colSpan={11} style={{ background: "#f8fafc" }}>
-                            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))", gap: "6px 18px", fontSize: 13, padding: "6px 4px" }}>
-                              {[
-                                ["Tiempo sensor activo", e.tiempo_activo, " %"],
-                                ["Desviación estándar", e.desv_std, " mg/dL"],
-                                ["Muy alto (>250)", e.tar_muy_alto, " %"],
-                                ["Alto (181–250)", e.tar_alto, " %"],
-                                ["Bajo (54–69)", e.tbr_bajo, " %"],
-                                ["Muy bajo (<54)", e.tbr_muy_bajo, " %"],
-                                ["GRI", e.gri, ""],
-                                ["Escaneos / día", e.escaneos_dia, ""],
-                                ["Eventos de hipoglucemia", e.eventos_hipoglucemia, ""],
-                                ["Duración prom. hipoglucemia", e.duracion_hipoglucemia, " min"],
-                              ].filter(([, v]) => v != null).map(([l, v, suf]) => (
-                                <div key={l}><span style={{ color: "#64748b" }}>{l}: </span><strong>{v}{suf}</strong></div>
-                              ))}
-                              {e.extras.map((x) => (
-                                <div key={x.label}><span style={{ color: "#64748b" }}>{x.label}: </span><strong>{x.valor}</strong></div>
-                              ))}
-                            </div>
+                            <DetalleEscaneo escaneo={e} />
                             {e.comentarios && (
                               <div style={{ fontSize: 13, padding: "4px 4px 8px", color: "#334155" }}>
                                 <span style={{ color: "#64748b" }}>Comentarios: </span>{e.comentarios}

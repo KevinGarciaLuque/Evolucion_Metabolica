@@ -11,6 +11,15 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.39.2",
+    alcance: "mexico",
+    fecha: "2026-12-13",
+    titulo: "Reportes de monitoreo más legibles",
+    cambios: [
+      "El detalle de cada reporte de monitoreo se muestra en columnas: sensor y sistema, insulina y carbohidratos, glucosa y periodo anterior",
+    ],
+  },
+  {
     version: "1.39.1",
     alcance: "mexico",
     fecha: "2026-12-13",
