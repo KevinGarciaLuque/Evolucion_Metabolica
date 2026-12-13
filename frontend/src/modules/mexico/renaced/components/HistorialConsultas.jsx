@@ -15,6 +15,12 @@ const LAB_ETIQUETAS = {
   tsh: ["TSH", "µUI/ml"], c_peptido: ["Péptido C", "ng/ml"], anti_gad: ["Anti-GAD", "nmol/L"], anti_ia2: ["Anti-IA2", "nmol/L"], insulinemia: ["Insulinemia", ""],
 };
 
+// "Inicio 2026-01-10 · Finalizó 2026-03-02"
+const vigencia = (t) => [
+  t.fecha_inicio && `Inicio ${String(t.fecha_inicio).slice(0, 10)}`,
+  t.fecha_fin ? `Finalizó ${String(t.fecha_fin).slice(0, 10)}` : Number(t.activo) === 1 && "En curso",
+].filter(Boolean).join(" · ");
+
 const NOMBRE_EVENTO = {
   HIPOGLUCEMIA_LEVE: "Hipoglucemia leve", HIPOGLUCEMIA_NIVEL1: "Hipoglucemia nivel 1", HIPOGLUCEMIA_NIVEL2: "Hipoglucemia nivel 2",
   HIPOGLUCEMIA_SEVERA: "Hipoglucemia severa", HIPOGLUCEMIA_INADVERTIDA: "Hipoglucemia inadvertida",
@@ -93,10 +99,12 @@ function Detalle({ v }) {
               <div key={`o${t.id}`} style={{ fontSize: 13, padding: "4px 0", borderBottom: "1px dashed #eef2f7" }}>
                 <strong>{t.antidiabetico || "Antidiabético oral"}</strong>
                 <span style={{ color: C.slate }}> {[num(t.dosis_mg) && `${num(t.dosis_mg)} mg`, t.frecuencia].filter(Boolean).join(" · ")}</span>
+                <div style={{ color: C.slate, fontSize: 12 }}>{vigencia(t)}</div>
               </div>
             ) : (
               <div key={`t${t.id}`} style={{ fontSize: 13, padding: "4px 0", borderBottom: "1px dashed #eef2f7" }}>
                 <strong>{[t.terapia, t.esquema_insulina, t.dispositivo].filter(Boolean).join(" · ") || "Tratamiento"}</strong>
+                <div style={{ color: C.slate, fontSize: 12 }}>{vigencia(t)}</div>
                 {t.insulinas.map((i, k) => (
                   <div key={k} style={{ color: C.slate, paddingLeft: 10 }}>
                     {i.insulina}{num(i.dosis_unidades) ? ` · ${num(i.dosis_unidades)} U` : ""}{i.frecuencia ? ` · ${i.frecuencia}` : ""}

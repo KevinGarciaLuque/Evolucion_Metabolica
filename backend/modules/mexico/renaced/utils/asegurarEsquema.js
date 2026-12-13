@@ -53,6 +53,7 @@ const COLUMNAS = [
   ["consulta", "grasa_pct",          "DECIMAL(5,2) DEFAULT NULL"],
   ["consulta", "grasa_visceral",     "DECIMAL(5,2) DEFAULT NULL"],
   ["consulta", "perimetro_cefalico", "DECIMAL(5,2) DEFAULT NULL"],
+  ["tratamiento",      "fecha_fin",   "DATE DEFAULT NULL"], // cuándo terminó ese tratamiento
   // Detalle de los eventos agudos, como en el sistema anterior
   ["evento", "eventos_semana",       "SMALLINT UNSIGNED DEFAULT NULL"],
   ["evento", "convulsiones",         "CHAR(2) DEFAULT NULL"],
@@ -210,6 +211,14 @@ export async function asegurarEsquema(pool, dbKey, forzar = false) {
     // Consulta estatal: como el perfil ESTATAL del sistema anterior; solo lectura, solo su estado, sin identidad del paciente.
     await pool.query(
       "INSERT IGNORE INTO perfil (id, nombre, nivel) VALUES (8, 'Consulta estatal', 3)"
+    );
+  }
+
+  // Clases de antidiabéticos que el sistema anterior no tenía (ids altos para no chocar con los importados)
+  if (existentes.has("cat_antidiabetico")) {
+    await pool.query(
+      `INSERT IGNORE INTO cat_antidiabetico (id, nombre) VALUES
+        (20, 'INHIBIDORES DE SGLT1/2'), (21, 'AGONISTAS DUALES GIP/GLP-1'), (22, 'ANÁLOGOS DE AMILINA (PRAMLINTIDA)')`
     );
   }
 

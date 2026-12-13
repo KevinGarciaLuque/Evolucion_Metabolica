@@ -53,6 +53,7 @@ export const escanearUltrasonidoPDF = (pacId, archivo) => {
 
 // ── Tratamiento ───────────────────────────────────────────────────────────────
 export const getTratamiento    = (pacId)       => api.get(`${BASE}/pacientes/${pacId}/tratamiento`);
+export const finalizarTratamiento = (pacId, data) => api.put(`${BASE}/pacientes/${pacId}/tratamiento/finalizar`, data);
 export const createTratamiento = (pacId, data) => api.post(`${BASE}/pacientes/${pacId}/tratamiento`, data);
 export const createTratamientoOtx = (pacId, data)        => api.post(`${BASE}/pacientes/${pacId}/tratamiento/otros`, data);
 export const updateTratamientoOtx = (pacId, otxId, data) => api.put(`${BASE}/pacientes/${pacId}/tratamiento/otros/${otxId}`, data);

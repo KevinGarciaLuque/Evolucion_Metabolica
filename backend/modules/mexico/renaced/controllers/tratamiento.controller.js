@@ -1,4 +1,4 @@
-
+import { asegurarEsquema } from "../utils/asegurarEsquema.js";
 export const getTratamientoByPaciente = async (req, res) => {
   const { paciente_id } = req.params;
   try {
@@ -119,6 +119,35 @@ export const createTratamiento = async (req, res) => {
     res.status(500).json({ error: "Error al guardar tratamiento" });
   } finally {
     conn.release();
+  }
+};
+
+// ── Finalizar un tratamiento (o corregir la fecha en que terminó) ─────────────
+const TABLAS_FIN = { principal: "tratamiento", oral: "tratamiento_oral", otro: "tratamiento_otx" };
+
+export const finalizarTratamiento = async (req, res) => {
+  try {
+    const { tipo, id, fecha_fin } = req.body || {};
+    const tabla = TABLAS_FIN[tipo];
+    if (!tabla || !/^\d{4}-\d{2}-\d{2}$/.test(fecha_fin || "")) {
+      return res.status(400).json({ error: "Indica la fecha en que terminó el tratamiento" });
+    }
+    await asegurarEsquema(req.db, req.usuario?.db_name || "mx");
+    const [[fila]] = await req.db.query(
+      `SELECT fecha_inicio FROM ${tabla} WHERE id = ? AND paciente_id = ?`, [id, req.params.paciente_id]
+    );
+    if (!fila) return res.status(404).json({ error: "Tratamiento no encontrado" });
+    if (fila.fecha_inicio && fecha_fin < String(fila.fecha_inicio).slice(0, 10)) {
+      return res.status(400).json({ error: "La fecha final es anterior a la fecha de inicio" });
+    }
+    await req.db.query(
+      `UPDATE ${tabla} SET fecha_fin = ?, activo = 0 WHERE id = ? AND paciente_id = ?`,
+      [fecha_fin, id, req.params.paciente_id]
+    );
+    res.json({ updated: 1 });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Error al finalizar el tratamiento" });
   }
 };
 

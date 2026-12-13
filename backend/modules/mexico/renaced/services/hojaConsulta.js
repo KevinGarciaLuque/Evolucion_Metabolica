@@ -106,10 +106,11 @@ export async function guardarHojaConsulta(conn, { pacienteId, usuarioId = null, 
   if (tratamiento) {
     const insulinas = (tratamiento.insulinas || []).filter((i) => !vacio(i.insulina_id));
     const orales = (tratamiento.orales || []).filter((o) => !vacio(o.antidiabetico_id));
-    const hayTrat = insulinas.length || orales.length ||
+    const otros = (tratamiento.otros || []).filter((o) => !vacio(o.descripcion));
+    const inicio = tratamiento.fecha_inicio || fecha_consulta;
+    const hayTrat = insulinas.length ||
       ["terapia_id", "esquema_insulina_id", "dispositivo_id", "total_basal", "total_bolo"].some((c) => !vacio(tratamiento[c]));
     if (hayTrat) {
-      const inicio = tratamiento.fecha_inicio || fecha_consulta;
       // Total diario = basal + bolo; por kilo = total diario / peso de esta consulta (se recalcula aquí, no se confía en el navegador)
       const basal = parseFloat(tratamiento.total_basal), bolo = parseFloat(tratamiento.total_bolo);
       const hayTotales = basal >= 0 || bolo >= 0;
@@ -120,6 +121,12 @@ export async function guardarHojaConsulta(conn, { pacienteId, usuarioId = null, 
         pesoRef = parseFloat(u?.peso) || 0;
       }
       const porKilo = diaria != null && pesoRef > 0 ? diaria / pesoRef : null;
+      // El tratamiento nuevo reemplaza al que estaba en curso (salvo que se capture uno más antiguo)
+      await conn.query(
+        `UPDATE tratamiento SET fecha_fin = ?, activo = 0
+          WHERE paciente_id = ? AND activo = 1 AND fecha_fin IS NULL AND (fecha_inicio IS NULL OR fecha_inicio <= ?)`,
+        [inicio, pacienteId, inicio]
+      );
       const [rt] = await conn.query(
         `INSERT INTO tratamiento (paciente_id, consulta_id, terapia_id, esquema_insulina_id, dispositivo_id, fecha_inicio, activo, usuario_id,
                                   total_basal, total_bolo, total_diaria, dosis_por_kilo)
@@ -135,15 +142,35 @@ export async function guardarHojaConsulta(conn, { pacienteId, usuarioId = null, 
           [rt.insertId, i.insulina_id, valor(i.dosis_unidades), valor(i.frecuencia), valor(i.momento)]
         );
       }
-      for (const o of orales) {
-        await conn.query(
-          `INSERT INTO tratamiento_oral (paciente_id, consulta_id, antidiabetico_id, dosis_mg, frecuencia, fecha_inicio, usuario_id)
-           VALUES (?,?,?,?,?,?,?)`,
-          [pacienteId, consultaId, o.antidiabetico_id, valor(o.dosis_mg), valor(o.frecuencia), o.fecha_inicio || inicio, usuarioId]
-        );
-      }
-      guardado.push("tratamiento");
     }
+    for (const o of orales) {
+      // Mismo medicamento con nueva dosis: se cierra el registro anterior
+      await conn.query(
+        `UPDATE tratamiento_oral SET fecha_fin = ?, activo = 0
+          WHERE paciente_id = ? AND antidiabetico_id = ? AND activo = 1 AND fecha_fin IS NULL AND (fecha_inicio IS NULL OR fecha_inicio <= ?)`,
+        [o.fecha_inicio || inicio, pacienteId, o.antidiabetico_id, o.fecha_inicio || inicio]
+      );
+      await conn.query(
+        `INSERT INTO tratamiento_oral (paciente_id, consulta_id, antidiabetico_id, dosis_mg, frecuencia, fecha_inicio, usuario_id)
+         VALUES (?,?,?,?,?,?,?)`,
+        [pacienteId, consultaId, o.antidiabetico_id, valor(o.dosis_mg), valor(o.frecuencia), o.fecha_inicio || inicio, usuarioId]
+      );
+    }
+    // Lípidos, neuropatía y demás: si ya está en curso con ese nombre, no se repite
+    for (const o of otros) {
+      const nombre = String(o.descripcion).trim();
+      const [[ya]] = await conn.query(
+        "SELECT id FROM tratamiento_otx WHERE paciente_id = ? AND descripcion = ? AND activo = 1 AND fecha_fin IS NULL LIMIT 1",
+        [pacienteId, nombre]
+      );
+      if (ya) continue;
+      await conn.query(
+        `INSERT INTO tratamiento_otx (paciente_id, descripcion, dosis, fecha_inicio, activo, usuario_id, fecha_captura)
+         VALUES (?,?,?,?,1,?,NOW())`,
+        [pacienteId, nombre, valor(o.dosis), inicio, usuarioId]
+      );
+    }
+    if (hayTrat || orales.length || otros.length) guardado.push("tratamiento");
   }
 
   // ── Evaluación de complicaciones ──────────────────────────────────────────

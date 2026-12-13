@@ -11,6 +11,18 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.37.0",
+    alcance: "mexico",
+    fecha: "2026-12-13",
+    titulo: "Historial de tratamientos y medicamentos no insulínicos",
+    cambios: [
+      "Cada tratamiento muestra su fecha de inicio y de término, y se puede finalizar desde el historial",
+      "Al registrar un tratamiento nuevo, el anterior queda finalizado con esa fecha",
+      "Tabla de otros medicamentos con su fecha de inicio y de término",
+      "Selección múltiple de medicamentos no insulínicos, con ezetimiba y las opciones para neuropatía",
+    ],
+  },
+  {
     version: "1.36.0",
     alcance: "mexico",
     fecha: "2026-12-13",

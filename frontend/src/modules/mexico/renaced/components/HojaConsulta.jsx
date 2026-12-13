@@ -9,10 +9,12 @@ import {
   FiActivity, FiDroplet, FiHeart, FiShield, FiCalendar, FiCheck, FiPlus, FiX, FiSun, FiWind, FiAlertTriangle,
 } from "react-icons/fi";
 import SeccionAcordeon from "./SeccionAcordeon";
+import HistorialTratamiento from "./HistorialTratamiento";
+import TratamientoNoInsulinico from "./TratamientoNoInsulinico";
 import ToxicomaniasCampos from "./ToxicomaniasCampos";
 import EventosAgudosCampos from "./EventosAgudosCampos";
 import { AGUDOS_INIT, armarEventos } from "../utils/eventosAgudos";
-import { escanearExamenPDF, createHojaConsulta, getConsultas, getTratamiento, getToxicomanias, getMedicoActual } from "../api/renacedApi";
+import { escanearExamenPDF, createHojaConsulta, getConsultas, getToxicomanias, getMedicoActual } from "../api/renacedApi";
 
 const C = { violet: "#6366f1", green: "#22c55e", slate: "#64748b" };
 
@@ -20,7 +22,6 @@ const TERAPIAS = [["1", "Dieta y ejercicio"], ["2", "Oral"], ["3", "Insulina"], 
 const ESQUEMAS = [["1", "Tradicional"], ["2", "Premezcla"], ["3", "Basal"], ["4", "Basal-Bolo"], ["5", "Microinfusora"]];
 const DISPOSITIVOS = [["1", "Jeringa"], ["2", "Pluma"], ["3", "Microinfusora"], ["4", "Otro"]];
 const INSULINAS = [["1", "NPH"], ["2", "Glargina"], ["3", "Detemir"], ["4", "Degludec"], ["5", "Rápida"], ["6", "Lispro"], ["7", "Aspart"], ["8", "Glulisina"], ["14", "Glargina U300"], ["15", "FiAsp"]];
-const ORALES = [["1", "Metformina"], ["2", "Sulfonilureas"], ["7", "Análogos GLP-1"], ["8", "Inhibidores DPP-4"], ["9", "Inhibidores SGLT2"], ["5", "Glitazonas"], ["10", "Otro"]];
 
 export const LAB_CAMPOS = [
   ["HbA1c (%)", "hba1c", "0.01"], ["Glucosa en ayuno", "glucosa_ayuno", "0.1"], ["Glucosa postprandial", "glucosa_postprandial", "0.1"],
@@ -42,7 +43,7 @@ const lleno = (v) => v !== undefined && v !== null && String(v).trim() !== "";
 const INIT = {
   visita: { peso: "", estatura: "", cintura: "", cadera: "", musculo_kg: "", grasa_kg: "", grasa_pct: "", grasa_visceral: "", perimetro_cefalico: "", pa_sistolica: "", pa_diastolica: "", percentil: "" },
   lab: { fecha_muestra: "", ...Object.fromEntries(LAB_CAMPOS.map(([, n]) => [n, ""])), observaciones: "" },
-  trat: { fecha_inicio: "", terapia_id: "", esquema_insulina_id: "", dispositivo_id: "", total_basal: "", total_bolo: "", insulinas: [{ insulina_id: "", dosis_unidades: "", frecuencia: "" }], orales: [{ antidiabetico_id: "", dosis_mg: "", frecuencia: "" }] },
+  trat: { fecha_inicio: "", terapia_id: "", esquema_insulina_id: "", dispositivo_id: "", total_basal: "", total_bolo: "", insulinas: [{ insulina_id: "", dosis_unidades: "", frecuencia: "" }], orales: [], otros: [] },
   evalu: { retinopatia_id: "", edema_macular: "", nefropatia_id: "", neuropatia_id: "", pie_diabetico_id: "", enf_cardiovascular_id: "", observaciones: "" },
   edu: { tema: "", modalidad: "", duracion_min: "", educador: "", observaciones: "" },
   estilo: { actividad_fisica: "", tipo_actividad: "", minutos_semana: "", dieta_especial: "", tipo_dieta: "" },
@@ -91,7 +92,6 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
   const [error, setError] = useState("");
   const [resultado, setResultado] = useState(null);
   const [ultima, setUltima] = useState(null);
-  const [vigente, setVigente] = useState(null);
   const [toxOriginal, setToxOriginal] = useState(INIT.tox);
   const [medico, setMedico] = useState(undefined); // undefined = cargando, null = usuario sin médico vinculado
 
@@ -99,13 +99,6 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
     getConsultas(pacienteId).then((r) => setUltima(r.data?.[0] || null)).catch(() => {});
     cargarTox();
     getMedicoActual(pacienteId).then((r) => setMedico(r.data || null)).catch(() => setMedico(null));
-    getTratamiento(pacienteId).then((r) => {
-      const t = r.data?.tratamientos?.[0];
-      if (!t) return setVigente(null);
-      const ins = (r.data.insulinas || []).filter((i) => i.tratamiento_id === t.id).map((i) => i.insulina);
-      const ora = (r.data.orales || []).filter((o) => o.activo).map((o) => o.antidiabetico);
-      setVigente({ t, ins, ora });
-    }).catch(() => {});
   }, [pacienteId]);
 
   // Historia clínica (PDF): llena lo vacío de Visita, Laboratorio, Tratamiento, Estilo de vida y Toxicomanías sin pisar lo capturado
@@ -201,7 +194,7 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
   const pesoKg = parseFloat(v.peso) || parseFloat(ultima?.peso) || 0;
   const porKilo = totalDiaria != null && pesoKg > 0 ? totalDiaria / pesoKg : null;
   const llenoTrat = ["terapia_id", "esquema_insulina_id", "dispositivo_id", "total_basal", "total_bolo"].some((k) => lleno(tr[k])) ||
-    tr.insulinas.some((i) => lleno(i.insulina_id)) || tr.orales.some((o) => lleno(o.antidiabetico_id));
+    tr.insulinas.some((i) => lleno(i.insulina_id)) || tr.orales.some((o) => lleno(o.antidiabetico_id)) || !!tr.otros?.some((o) => lleno(o.descripcion));
   const llenoEval = ["retinopatia_id", "edema_macular", "nefropatia_id", "neuropatia_id", "pie_diabetico_id", "enf_cardiovascular_id", "observaciones"].some((k) => lleno(f.evalu[k]));
   const llenoEdu = lleno(f.edu.tema);
   const llenoEstilo = Object.values(f.estilo).some(lleno);
@@ -383,15 +376,12 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
 
       {/* 3 · Tratamiento */}
       <SeccionAcordeon icono={FiHeart} color="#ec4899" titulo="Tratamiento" descripcion="Solo si inicia o cambia el tratamiento" abierta={!!abiertas.trat} onToggle={() => alternar("trat")} estado={llenoTrat}>
-        {vigente && (
-          <div style={{ background: "#fdf2f8", border: "1px solid #fbcfe8", borderRadius: 10, padding: "9px 14px", fontSize: 12.5, color: "#9d174d", marginBottom: 14 }}>
-            <strong>Registrado actualmente:</strong>{" "}
-            {[vigente.t.terapia, vigente.t.esquema_insulina, vigente.t.dispositivo, ...vigente.ins, ...vigente.ora].filter(Boolean).join(" · ") || "sin detalle"}
-            {vigente.t.total_diaria != null ? ` · Total ${Number(vigente.t.total_diaria)} U/día (basal ${Number(vigente.t.total_basal ?? 0)}, bolo ${Number(vigente.t.total_bolo ?? 0)}${vigente.t.dosis_por_kilo != null ? `, ${Number(vigente.t.dosis_por_kilo).toFixed(2)} U/kg` : ""})` : ""}
-            {vigente.t.fecha_inicio ? ` (desde ${String(vigente.t.fecha_inicio).slice(0, 10)})` : ""}.
-            {" "}Captura aquí solo si hay un cambio.
-          </div>
-        )}
+        <div style={subt}>Historial de tratamientos</div>
+        <HistorialTratamiento pacienteId={pacienteId} />
+        <div style={subt}>Nuevo tratamiento o cambio</div>
+        <p style={{ fontSize: 12.5, color: C.slate, margin: "0 0 12px" }}>
+          Captura solo si hay un cambio. Al guardar, el tratamiento anterior queda finalizado con la fecha de inicio del nuevo.
+        </p>
         <div style={grid(200)}>
           <Campo label="Inicio del tratamiento">
             <input type="date" value={tr.fecha_inicio || fecha} onChange={(e) => set("trat", "fecha_inicio", e.target.value)} />
@@ -438,22 +428,8 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
           <Campo label="Total por kilo (U/kg)"><input type="text" readOnly value={porKilo != null ? porKilo.toFixed(2) : ""} placeholder={totalDiaria != null && !pesoKg ? "Falta el peso" : ""} style={{ background: "#f1f5f9", fontWeight: 600 }} /></Campo>
         </div>
 
-        <div style={{ ...subt, marginTop: 18 }}>Antidiabéticos orales</div>
-        {tr.orales.map((o, idx) => (
-          <div key={idx} style={{ ...grid(160), alignItems: "end", marginBottom: 8 }}>
-            <Campo label="Medicamento">
-              <select value={o.antidiabetico_id} onChange={(e) => set("trat", "orales", tr.orales.map((x, k) => (k === idx ? { ...x, antidiabetico_id: e.target.value } : x)))}>
-                <option value="">— Ninguno —</option>{ORALES.map(([id, l]) => <option key={id} value={id}>{l}</option>)}
-              </select>
-            </Campo>
-            <Campo label="Dosis (mg)"><input type="number" step="0.01" value={o.dosis_mg} onChange={(e) => set("trat", "orales", tr.orales.map((x, k) => (k === idx ? { ...x, dosis_mg: e.target.value } : x)))} /></Campo>
-            <Campo label="Frecuencia"><input type="text" value={o.frecuencia} onChange={(e) => set("trat", "orales", tr.orales.map((x, k) => (k === idx ? { ...x, frecuencia: e.target.value } : x)))} placeholder="ej. 1 vez al día con desayuno" /></Campo>
-            {tr.orales.length > 1 && (
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => set("trat", "orales", tr.orales.filter((_, k) => k !== idx))} title="Quitar"><FiX /></button>
-            )}
-          </div>
-        ))}
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => set("trat", "orales", [...tr.orales, { antidiabetico_id: "", dosis_mg: "", frecuencia: "" }])}><FiPlus /> Otro medicamento</button>
+        <div style={{ ...subt, marginTop: 18 }}>Tratamiento farmacológico no insulínico</div>
+        <TratamientoNoInsulinico pacienteId={pacienteId} orales={tr.orales} otros={tr.otros || []} onOrales={(v) => set("trat", "orales", v)} onOtros={(v) => set("trat", "otros", v)} />
       </SeccionAcordeon>
 
       {/* 4 · Complicaciones */}

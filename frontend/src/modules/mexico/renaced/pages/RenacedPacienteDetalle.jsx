@@ -1,3 +1,4 @@
+import HistorialTratamiento from "../components/HistorialTratamiento";
 import { textoConsumo } from "../utils/consumo";
 import { PREGUNTAS, detalleEvento, textoRespuesta } from "../utils/eventosAgudos";
 import { LAB_CAMPOS } from "../components/HojaConsulta";
@@ -808,6 +809,10 @@ export default function RenacedPacienteDetalle() {
       {/* ── Tratamiento ──────────────────────────────────────────────────────── */}
       {tab === "Tratamiento" && (
         <div style={{ display: "grid", gap: 16 }}>
+          <div className="card" style={{ marginBottom: 16 }}>
+            <h3 style={{ margin: "0 0 12px", fontSize: "0.9rem", color: "#6366f1" }}>Historial de tratamientos</h3>
+            <HistorialTratamiento key={id} pacienteId={id} onCambio={() => getTratamiento(id).then((r) => setTratamiento(r.data))} />
+          </div>
           <div style={{ display: "flex", justifyContent: "flex-end" }}>
             <button className="btn btn-primary btn-sm" onClick={() => setModalTratamiento(true)}>
               + Nuevo Tratamiento
