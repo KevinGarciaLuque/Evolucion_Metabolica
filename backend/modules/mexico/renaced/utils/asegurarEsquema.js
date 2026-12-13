@@ -53,6 +53,7 @@ const COLUMNAS = [
   ["consulta", "grasa_pct",          "DECIMAL(5,2) DEFAULT NULL"],
   ["consulta", "grasa_visceral",     "DECIMAL(5,2) DEFAULT NULL"],
   ["consulta", "perimetro_cefalico", "DECIMAL(5,2) DEFAULT NULL"],
+  ["antecedentes_go",  "mac_metodos", "VARCHAR(500) DEFAULT NULL"], // métodos anticonceptivos, separados por "; "
   ["tratamiento",      "fecha_fin",   "DATE DEFAULT NULL"], // cuándo terminó ese tratamiento
   // Detalle de los eventos agudos, como en el sistema anterior
   ["evento", "eventos_semana",       "SMALLINT UNSIGNED DEFAULT NULL"],

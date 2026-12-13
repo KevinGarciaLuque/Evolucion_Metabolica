@@ -1821,7 +1821,8 @@ export default function RenacedPacienteDetalle() {
                 <InfoRow label="Menarca" value={ago.menarca?`${ago.menarca} años`:null} />
                 <InfoRow label="FUM" value={ago.fum?.slice(0,10)} />
                 <InfoRow label="Vida sexual activa" value={ago.visa === "SD" ? "SE DESCONOCE" : ago.visa} />
-                <InfoRow label="MAC" value={ago.mac} />
+                <InfoRow label="MAC" value={ago.mac === "SD" ? "SE DESCONOCE" : ago.mac} />
+                {ago.mac === "SI" && <InfoRow label="Método anticonceptivo" value={ago.mac_metodos?.replaceAll("; ", ", ") || "Sin especificar"} />}
                 <InfoRow label="Hijos > 4 kg" value={ago.peso_4000} />
                 <InfoRow label="Menopausia" value={ago.menopausia} />
                 {ago.menopausia==="SI" && <>

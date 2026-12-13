@@ -13,6 +13,7 @@ import ResumenPaciente from "../components/ResumenPaciente";
 import { FiArrowLeft, FiFolder, FiClipboard, FiActivity, FiLayers, FiUsers, FiHeart, FiRepeat, FiPlus, FiX } from "react-icons/fi";
 import HistorialConsultas from "../components/HistorialConsultas";
 import DocumentosPaciente from "../components/DocumentosPaciente";
+import MetodosAnticonceptivos from "../components/MetodosAnticonceptivos";
 import {
   getPaciente,
   getDiagnosticoClinico, saveDiagnosticoClinico,
@@ -131,7 +132,7 @@ export default function RenacedConsultasClinical() {
   const [comorbLoad, setComorbLoad] = useState(false);
 
   // ── Antecedentes G.O. ─────────────────────────────────────────────────────
-  const AGO_INIT = { menarca:"",fum:"",visa:"",mac:"",peso_4000:"",menopausia:"",menopausia_fecha:"",tipo_menopausia:"",trh:"" };
+  const AGO_INIT = { menarca:"",fum:"",visa:"",mac:"",mac_metodos:"",peso_4000:"",menopausia:"",menopausia_fecha:"",tipo_menopausia:"",trh:"" };
   const [ago, setAgo]             = useState(AGO_INIT);
   const [agoOk, setAgoOk]         = useState("");
   const [agoErr, setAgoErr]       = useState("");
@@ -306,7 +307,7 @@ export default function RenacedConsultasClinical() {
   // ── Guardar antecedentes G.O. ──────────────────────────────────────────────
   async function guardarAgo(e) {
     e.preventDefault(); setAgoLoad(true); setAgoOk(""); setAgoErr("");
-    try { await saveAntecedentesGO(pacienteId, ago); setAgoOk("Antecedentes G.O. guardados"); setTimeout(()=>setAgoOk(""),3000); cerrarAb("ago"); }
+    try { await saveAntecedentesGO(pacienteId, { ...ago, mac_metodos: ago.mac === "SI" ? ago.mac_metodos : "" }); setAgoOk("Antecedentes G.O. guardados"); setTimeout(()=>setAgoOk(""),3000); cerrarAb("ago"); }
     catch (err) { setAgoErr(err.response?.data?.error||"Error al guardar"); }
     finally { setAgoLoad(false); }
   }
@@ -785,7 +786,7 @@ export default function RenacedConsultasClinical() {
               </Campo>
               <Campo label="MAC (método anticonceptivo)">
                 <select value={ago.mac||""} onChange={e=>setAgo(f=>({...f,mac:e.target.value}))}>
-                  <option value="">—</option><option>SI</option><option>NO</option><option>SD</option>
+                  <option value="">—</option><option>SI</option><option>NO</option><option value="SD">SE DESCONOCE</option>
                 </select>
               </Campo>
               <Campo label="Hijos con peso > 4 kg">
@@ -794,6 +795,7 @@ export default function RenacedConsultasClinical() {
                 </select>
               </Campo>
             </div>
+            {ago.mac==="SI" && <MetodosAnticonceptivos valor={ago.mac_metodos} onChange={(m) => setAgo(f=>({...f,mac_metodos:m}))} />}
           </div>
           <div className="card" style={{ marginBottom:16 }}>
             <h3 style={{ margin:"0 0 14px", fontSize:"0.9rem", color:"#6366f1" }}>Menopausia</h3>

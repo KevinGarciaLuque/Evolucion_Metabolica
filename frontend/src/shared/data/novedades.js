@@ -11,6 +11,16 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.40.0",
+    alcance: "mexico",
+    fecha: "2026-12-13",
+    titulo: "Métodos anticonceptivos",
+    cambios: [
+      "En antecedentes ginecobstétricos, al marcar SI en método anticonceptivo se elige cuál usa: hormonal, DIU, barrera, definitivo u otro",
+      "Se puede marcar más de un método y se ve en la ficha del paciente",
+    ],
+  },
+  {
     version: "1.39.4",
     alcance: "mexico",
     fecha: "2026-12-13",

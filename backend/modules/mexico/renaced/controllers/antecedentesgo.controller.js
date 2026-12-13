@@ -1,8 +1,10 @@
 
+import { asegurarEsquema } from "../utils/asegurarEsquema.js";
+
 // Campos que se guardan en antecedentes_go. Los embarazos previos NO van aquí:
 // se registran en la sección Embarazo (tabla antecedente_embarazo).
 const CAMPOS = [
-  "menarca", "fum", "visa", "mac", "peso_4000",
+  "menarca", "fum", "visa", "mac", "mac_metodos", "peso_4000",
   "menopausia", "menopausia_fecha", "tipo_menopausia", "trh", "observaciones",
 ];
 
@@ -23,6 +25,7 @@ export const saveAntecedentesGO = async (req, res) => {
   try {
     const { paciente_id } = req.params;
     const f = req.body || {};
+    await asegurarEsquema(req.db, req.usuario?.db_name || "mx");
 
     // Solo columnas que realmente existen (la tabla puede variar según la importación)
     const [info] = await req.db.query("SHOW COLUMNS FROM antecedentes_go");
