@@ -611,10 +611,10 @@ export default function RenacedConsultasClinical() {
               <Campo label="Terapia prescrita" required>
                 <select name="terapia_id" value={dx.terapia_id} onChange={cambiarDx}>
                   <option value="">— Seleccionar —</option>
-                  {[["1","Dieta y ejercicio"],["2","Oral"],["3","Insulina"],["4","Insulina + Oral"],["5","Otra"]].map(([v,l]) => <option key={v} value={v}>{l}</option>)}
+                  {[["1","Insulina"],["2","Medicamentos orales"],["3","Orales e insulina"],["4","Se desconoce"],["5","Ninguna (sin medicamento)"]].map(([v,l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
               </Campo>
-              {(dx.terapia_id === "3" || dx.terapia_id === "4") && (
+              {(String(dx.terapia_id) === "1" || String(dx.terapia_id) === "3") && (
                 <>
                   <Campo label="Esquema de insulina">
                     <select name="esquema_insulina_id" value={dx.esquema_insulina_id} onChange={cambiarDx}>
@@ -636,7 +636,7 @@ export default function RenacedConsultasClinical() {
                   <Campo label="Dispositivo">
                     <select name="dispositivo_id" value={dx.dispositivo_id} onChange={cambiarDx}>
                       <option value="">— Seleccionar —</option>
-                      {[["1","Jeringa"],["2","Pluma"],["3","Microinfusora"],["4","Otro"]].map(([v,l]) => <option key={v} value={v}>{l}</option>)}
+                      {[["1","Jeringa"],["2","Pluma"],["3","Microinfusora"],["4","Se desconoce"]].map(([v,l]) => <option key={v} value={v}>{l}</option>)}
                     </select>
                   </Campo>
                 </>
@@ -644,7 +644,7 @@ export default function RenacedConsultasClinical() {
               <Campo label="Institución de atención" required>
                 <select name="institucion_id" value={dx.institucion_id} onChange={cambiarDx}>
                   <option value="">— Seleccionar —</option>
-                  {[["1","IMSS"],["2","ISSSTE"],["3","SSA/INSABI"],["4","PEMEX"],["5","SEDENA"],["6","SEMAR"],["7","Privado"],["8","Sin seguro"],["9","Otro"],["10","IMSS Bienestar"]].map(([v,l]) => <option key={v} value={v}>{l}</option>)}
+                  {[["1","IMSS"],["2","ISSSTE"],["3","SSA/INSABI"],["4","PEMEX"],["5","SEDENA"],["6","SEMAR"],["7","Privada"],["8","Otra"],["9","Se desconoce"],["10","Ninguna"]].map(([v,l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
               </Campo>
             </div>

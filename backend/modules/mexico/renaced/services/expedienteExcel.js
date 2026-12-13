@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import { textoParametros } from "./parametrosInsulina.js";
 
 // Excel con TODO lo registrado de un paciente en UNA sola hoja: la ficha y, debajo, cada sección
 // con su título y su historial en forma de tabla.
@@ -15,6 +16,10 @@ const CATALOGOS = {
   esquema_insulina_id: ["cat_esquemas_insulinas", "descripcion"],
   calculo_dosis_id: ["cat_calculo_dosis_insulinas", "descripcion"],
   dispositivo_id: ["cat_dispositivo", "descripcion"],
+  microinfusora_id: ["cat_microinfusora", "marca"],
+  sub_microinfusora_id: ["cat_sub_microinfusora", "modelo"],
+  monit_glucosa_id: ["cat_monit_glucosa", "descripcion"],
+  sub_monit_glucosa_id: ["cat_sub_monit_glucosa", "marca"],
   microinfusora_id: ["cat_microinfusora", "marca"],
   sub_microinfusora_id: ["cat_sub_microinfusora", "modelo"],
   monit_glucosa_id: ["cat_monit_glucosa", "descripcion"],
@@ -155,6 +160,7 @@ async function crearTraductor(db) {
     if (vacio(v)) return null;
     // En patologías solo se registra el año (estimado) del diagnóstico
     if (tabla === "patologia" && col === "fecha_dx") return v instanceof Date ? v.getFullYear() : Number(String(v).slice(0, 4));
+    if (col === "parametros_insulina") return textoParametros(v) || null;
     if (CATALOGOS[col]) {
       const [t, c] = CATALOGOS[col];
       return (await mapa(t + c, `SELECT id AS k, ${c} AS v FROM ${t}`)).get(String(v)) ?? v;

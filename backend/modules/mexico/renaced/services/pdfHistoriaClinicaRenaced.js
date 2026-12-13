@@ -106,7 +106,7 @@ function familiares(valor) {
   return { si: "SI", lista: orden.filter((p) => marcados.has(p)).join(", "), primo: /primo|prima/.test(n) };
 }
 
-export const INSULINAS = [[/fiasp/, "15"], [/glargina.*u\s*-?300|toujeo/, "14"], [/lispro|humalog|admelog|lyumjev/, "6"], [/aspart|novorapid|novolog/, "7"], [/glulisina|apidra/, "8"],
+export const INSULINAS = [[/fiasp/, "19"], [/glargina.*u\s*-?300|toujeo/, "18"], [/lispro|humalog|admelog|lyumjev/, "6"], [/aspart|novorapid|novolog/, "7"], [/glulisina|apidra/, "8"],
   [/degludec|tresiba/, "4"], [/detemir|levemir/, "3"], [/glargina|lantus|basaglar|abasaglar/, "2"], [/\bnph\b|insulatard|humulin n/, "1"]];
 export const ORALES = [[/ozempic|semaglutida|rybelsus|liraglutida|victoza|saxenda|dulaglutida|trulicity|wegovy|exenatida/, "7"], [/metformina|glucophage/, "1"],
   [/empagliflozina|dapagliflozina|jardiance|forxiga|canagliflozina/, "9"], [/sitagliptina|januvia|linagliptina|trajenta|vildagliptina/, "8"], [/glibenclamida|glimepirida|gliclazida/, "2"]];
@@ -213,7 +213,7 @@ export function traducirHistoria(d) {
   const ora = ORALES.find(([re]) => re.test(fuente));
   const micro = /microinfusora|bomba/.test(fuente);
   if (ins || ora || micro) {
-    const t = { terapia_id: ins || micro ? (ora ? "4" : "3") : "2", insulinas: [], orales: [] };
+    const t = { terapia_id: ins || micro ? (ora ? "3" : "1") : "2", insulinas: [], orales: [] };
     if (micro) { t.esquema_insulina_id = "5"; t.dispositivo_id = "3"; }
     if (ins) t.insulinas.push({ insulina_id: ins[1], dosis_unidades: "", frecuencia: micro ? "Microinfusora" : "" });
     if (ora) {

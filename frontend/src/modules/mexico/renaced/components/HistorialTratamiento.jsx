@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getTratamiento, finalizarTratamiento, createTratamientoOtx } from "../api/renacedApi";
 import { hoyISO } from "../../../../shared/utils/zonaHoraria";
+import { lineasParametros } from "../utils/parametrosInsulina";
 
 const dia = (v) => (v ? String(v).slice(0, 10) : "");
 const texto = (lista) => lista.filter(Boolean).join(" · ");
@@ -15,10 +16,11 @@ function unir({ tratamientos = [], insulinas = [], orales = [], otros = [] }) {
     ...tratamientos.map((t) => ({
       tipo: "principal", clase: "Insulina / terapia", r: t,
       nombre: texto([
-        t.terapia, t.esquema_insulina, t.dispositivo,
+        t.terapia, t.esquema_insulina, t.dispositivo, t.monitor && `Sensor ${t.monitor}`,
         ...insulinas.filter((i) => i.tratamiento_id === t.id)
           .map((i) => `${i.insulina}${i.dosis_unidades != null ? ` ${Number(i.dosis_unidades)} U` : ""}`),
         t.total_diaria != null && `Total ${Number(t.total_diaria)} U/día`,
+        ...lineasParametros(t.parametros_insulina),
       ]) || "Tratamiento sin detalle",
     })),
     ...orales.map((o) => ({

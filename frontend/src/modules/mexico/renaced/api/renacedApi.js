@@ -107,6 +107,7 @@ export const getMapaPacientes = () => api.get(`${BASE}/mapa`);
 
 // ── Catálogos ─────────────────────────────────────────────────────────────────
 export const getCatalogosEvaluacion = () => api.get(`${BASE}/catalogos/evaluacion`);
+export const getCatalogosDispositivos = () => api.get(`${BASE}/catalogos/dispositivos`);
 export const buscarColoniasCatalogo = (estado, q) => api.get(`${BASE}/catalogos/colonias`, { params: { estado, q } });
 
 // ── Usuarios (solo Admin) ─────────────────────────────────────────────────────

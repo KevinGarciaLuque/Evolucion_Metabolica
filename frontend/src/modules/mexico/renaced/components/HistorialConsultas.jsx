@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FiActivity, FiDroplet, FiHeart, FiShield, FiBookOpen, FiChevronDown, FiSun, FiWind, FiAlertTriangle } from "react-icons/fi";
 import { getHistorialConsultas } from "../api/renacedApi";
+import { lineasParametros } from "../utils/parametrosInsulina";
 
 const C = { violet: "#6366f1", slate: "#64748b" };
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -108,8 +109,9 @@ function Detalle({ v }) {
               </div>
             ) : (
               <div key={`t${t.id}`} style={{ fontSize: 13, padding: "4px 0", borderBottom: "1px dashed #eef2f7" }}>
-                <strong>{[t.terapia, t.esquema_insulina, t.dispositivo].filter(Boolean).join(" · ") || "Tratamiento"}</strong>
+                <strong>{[t.terapia, t.esquema_insulina, t.dispositivo, t.monitor && `Sensor ${t.monitor}`].filter(Boolean).join(" · ") || "Tratamiento"}</strong>
                 <div style={{ color: C.slate, fontSize: 12 }}>{vigencia(t)}</div>
+                {lineasParametros(t.parametros_insulina).map((l) => <div key={l} style={{ color: C.slate, paddingLeft: 10 }}>{l}</div>)}
                 {t.insulinas.map((i, k) => (
                   <div key={k} style={{ color: C.slate, paddingLeft: 10 }}>
                     {i.insulina}{num(i.dosis_unidades) ? ` · ${num(i.dosis_unidades)} U` : ""}{i.frecuencia ? ` · ${i.frecuencia}` : ""}

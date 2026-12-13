@@ -35,11 +35,16 @@ export async function armarHistorial(db, pacienteId) {
      WHERE e.paciente_id = ?`, [pacienteId]
   );
   const [trats] = await db.query(
-    `SELECT t.*, ct.descripcion AS terapia, ce.descripcion AS esquema_insulina, cd.descripcion AS dispositivo
+    `SELECT t.*, ct.descripcion AS terapia, ce.descripcion AS esquema_insulina, NULLIF(CONCAT_WS(' ', cd.descripcion, mi.marca, smi.modelo), '') AS dispositivo,
+              NULLIF(CONCAT_WS(' ', mg.descripcion, smg.marca), '') AS monitor
      FROM tratamiento t
      LEFT JOIN cat_terapia ct ON ct.id = t.terapia_id
      LEFT JOIN cat_esquemas_insulinas ce ON ce.id = t.esquema_insulina_id
      LEFT JOIN cat_dispositivo cd ON cd.id = t.dispositivo_id
+       LEFT JOIN cat_microinfusora     mi  ON mi.id  = t.microinfusora_id
+       LEFT JOIN cat_sub_microinfusora smi ON smi.id = t.sub_microinfusora_id
+       LEFT JOIN cat_monit_glucosa     mg  ON mg.id  = t.monit_glucosa_id
+       LEFT JOIN cat_sub_monit_glucosa smg ON smg.id = t.sub_monit_glucosa_id
      WHERE t.paciente_id = ?`, [pacienteId]
   );
   const insPorTrat = {};

@@ -53,7 +53,7 @@ export default function ResumenPaciente({ paciente, pacienteId, patologias = [] 
       if (!t) return setTratamiento(null);
       const ins = (r.data.insulinas || []).filter((i) => i.tratamiento_id === t.id).map((i) => i.insulina);
       const ora = (r.data.orales || []).filter((o) => o.activo).map((o) => o.antidiabetico);
-      setTratamiento([t.terapia, t.esquema_insulina, t.dispositivo, ...ins, ...ora].filter(Boolean).join(" · "));
+      setTratamiento([t.terapia, t.esquema_insulina, t.dispositivo, t.monitor && `Sensor ${t.monitor}`, ...ins, ...ora].filter(Boolean).join(" · "));
     }).catch(() => {});
   }, [pacienteId]);
 

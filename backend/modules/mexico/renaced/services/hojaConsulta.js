@@ -6,6 +6,7 @@
 // así los reportes y la importación del sistema anterior siguen funcionando igual.
 // Las fechas que son de otro momento (inicio de tratamiento, toma de muestra) se respetan si llegan.
 import { guardarResultadosExtra } from "./resultadosLab.js";
+import { limpiarParametros } from "./parametrosInsulina.js";
 
 export const LAB_COLS = [
   "hba1c", "glucosa_ayuno", "glucosa_postprandial", "colesterol_total", "hdl", "ldl",
@@ -108,11 +109,52 @@ export async function guardarHojaConsulta(conn, { pacienteId, usuarioId = null, 
     const orales = (tratamiento.orales || []).filter((o) => !vacio(o.antidiabetico_id));
     const otros = (tratamiento.otros || []).filter((o) => !vacio(o.descripcion));
     const inicio = tratamiento.fecha_inicio || fecha_consulta;
-    const hayTrat = insulinas.length ||
+    const parametros = limpiarParametros(tratamiento.parametros);
+    const hayParametros = Object.keys(parametros).length > 0;
+    let hayTrat = insulinas.length ||
       ["terapia_id", "esquema_insulina_id", "dispositivo_id", "total_basal", "total_bolo"].some((c) => !vacio(tratamiento[c]));
+    // Microinfusora (solo si ese es el dispositivo) y monitor continuo
+    const conMicro = String(tratamiento.dispositivo_id) === "3";
+    const equipo = {
+      microinfusora_id: conMicro ? valor(tratamiento.microinfusora_id) : null,
+      sub_microinfusora_id: conMicro ? valor(tratamiento.sub_microinfusora_id) : null,
+      monit_glucosa_id: valor(tratamiento.monit_glucosa_id),
+      sub_monit_glucosa_id: valor(tratamiento.sub_monit_glucosa_id),
+    };
+    let soloMonitor = false;
+    const [[anterior]] = await conn.query(
+      "SELECT * FROM tratamiento WHERE paciente_id = ? AND activo = 1 ORDER BY id DESC LIMIT 1", [pacienteId]
+    );
+    let datos = tratamiento, detalle = insulinas;
+    // Si solo cambian los parámetros, se abre un registro nuevo igual al que estaba en curso: así queda el historial
+    if (!hayTrat && hayParametros) {
+      hayTrat = true;
+      if (anterior) {
+        datos = { ...tratamiento };
+        for (const c of ["terapia_id", "esquema_insulina_id", "dispositivo_id", "total_basal", "total_bolo"]) datos[c] = anterior[c];
+        [detalle] = await conn.query("SELECT * FROM tratamiento_insulina_detalle WHERE tratamiento_id = ?", [anterior.id]);
+        if (String(datos.dispositivo_id) === "3") {
+          equipo.microinfusora_id = anterior.microinfusora_id;
+          equipo.sub_microinfusora_id = anterior.sub_microinfusora_id;
+        }
+      }
+    }
+    // Sin insulina (solo orales o ningún medicamento) los parámetros anteriores ya no aplican
+    const conInsulina = !["2", "5"].includes(String(datos.terapia_id));
+    const todos = conInsulina ? { ...limpiarParametros(anterior?.parametros_insulina), ...parametros } : parametros;
+    const parametrosJson = Object.keys(todos).length ? JSON.stringify(todos) : null;
     if (hayTrat) {
+      // Lo que no se vuelve a elegir se conserva del tratamiento en curso
+      if (conMicro && !equipo.microinfusora_id) {
+        equipo.microinfusora_id = anterior?.microinfusora_id ?? null;
+        equipo.sub_microinfusora_id = anterior?.sub_microinfusora_id ?? null;
+      }
+      if (!equipo.monit_glucosa_id) {
+        equipo.monit_glucosa_id = anterior?.monit_glucosa_id ?? null;
+        equipo.sub_monit_glucosa_id = anterior?.sub_monit_glucosa_id ?? null;
+      }
       // Total diario = basal + bolo; por kilo = total diario / peso de esta consulta (se recalcula aquí, no se confía en el navegador)
-      const basal = parseFloat(tratamiento.total_basal), bolo = parseFloat(tratamiento.total_bolo);
+      const basal = parseFloat(datos.total_basal), bolo = parseFloat(datos.total_bolo);
       const hayTotales = basal >= 0 || bolo >= 0;
       const diaria = hayTotales ? (basal || 0) + (bolo || 0) : null;
       let pesoRef = peso;
@@ -129,17 +171,35 @@ export async function guardarHojaConsulta(conn, { pacienteId, usuarioId = null, 
       );
       const [rt] = await conn.query(
         `INSERT INTO tratamiento (paciente_id, consulta_id, terapia_id, esquema_insulina_id, dispositivo_id, fecha_inicio, activo, usuario_id,
-                                  total_basal, total_bolo, total_diaria, dosis_por_kilo)
-         VALUES (?,?,?,?,?,?,1,?,?,?,?,?)`,
-        [pacienteId, consultaId, valor(tratamiento.terapia_id), valor(tratamiento.esquema_insulina_id),
-          valor(tratamiento.dispositivo_id), inicio, usuarioId,
-          basal >= 0 ? basal : null, bolo >= 0 ? bolo : null, diaria, porKilo != null ? porKilo.toFixed(3) : null]
+                                  total_basal, total_bolo, total_diaria, dosis_por_kilo,
+                                  microinfusora_id, sub_microinfusora_id, monit_glucosa_id, sub_monit_glucosa_id, parametros_insulina)
+         VALUES (?,?,?,?,?,?,1,?,?,?,?,?,?,?,?,?,?)`,
+        [pacienteId, consultaId, valor(datos.terapia_id), valor(datos.esquema_insulina_id),
+          valor(datos.dispositivo_id), inicio, usuarioId,
+          basal >= 0 ? basal : null, bolo >= 0 ? bolo : null, diaria, porKilo != null ? porKilo.toFixed(3) : null,
+          equipo.microinfusora_id, equipo.sub_microinfusora_id, equipo.monit_glucosa_id, equipo.sub_monit_glucosa_id, parametrosJson]
       );
-      for (const i of insulinas) {
+      for (const i of detalle) {
         await conn.query(
           `INSERT INTO tratamiento_insulina_detalle (tratamiento_id, insulina_id, dosis_unidades, frecuencia, momento)
            VALUES (?,?,?,?,?)`,
           [rt.insertId, i.insulina_id, valor(i.dosis_unidades), valor(i.frecuencia), valor(i.momento)]
+        );
+      }
+    }
+    // Cambiar solo el sensor no reemplaza el tratamiento: se anota en el que está en curso
+    if (!hayTrat && equipo.monit_glucosa_id) {
+      soloMonitor = true;
+      const [u] = await conn.query(
+        `UPDATE tratamiento SET monit_glucosa_id = ?, sub_monit_glucosa_id = ?
+          WHERE paciente_id = ? AND activo = 1 ORDER BY id DESC LIMIT 1`,
+        [equipo.monit_glucosa_id, equipo.sub_monit_glucosa_id, pacienteId]
+      );
+      if (!u.affectedRows) {
+        await conn.query(
+          `INSERT INTO tratamiento (paciente_id, consulta_id, monit_glucosa_id, sub_monit_glucosa_id, fecha_inicio, activo, usuario_id)
+           VALUES (?,?,?,?,?,1,?)`,
+          [pacienteId, consultaId, equipo.monit_glucosa_id, equipo.sub_monit_glucosa_id, inicio, usuarioId]
         );
       }
     }
@@ -170,7 +230,7 @@ export async function guardarHojaConsulta(conn, { pacienteId, usuarioId = null, 
         [pacienteId, nombre, valor(o.dosis), inicio, usuarioId]
       );
     }
-    if (hayTrat || orales.length || otros.length) guardado.push("tratamiento");
+    if (hayTrat || soloMonitor || orales.length || otros.length) guardado.push("tratamiento");
   }
 
   // ── Evaluación de complicaciones ──────────────────────────────────────────

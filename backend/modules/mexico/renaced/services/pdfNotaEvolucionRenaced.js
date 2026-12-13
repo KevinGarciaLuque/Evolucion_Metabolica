@@ -193,7 +193,7 @@ function tratamientoDeReceta(items, contexto) {
     }
   }
   if (!t.insulinas.length && !t.orales.length && !micro) return { trat: null, omitidos };
-  t.terapia_id = t.insulinas.length || micro ? (t.orales.length ? "4" : "3") : "2";
+  t.terapia_id = t.insulinas.length || micro ? (t.orales.length ? "3" : "1") : "2";
   if (micro) { t.esquema_insulina_id = "5"; t.dispositivo_id = "3"; }
   return { trat: t, omitidos };
 }

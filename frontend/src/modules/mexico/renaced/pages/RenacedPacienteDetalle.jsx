@@ -836,7 +836,7 @@ export default function RenacedPacienteDetalle() {
                       <td>{t.fecha_inicio || "—"}</td>
                       <td>{t.terapia || "—"}</td>
                       <td>{t.esquema_insulina || "—"}</td>
-                      <td>{t.dispositivo || "—"}</td>
+                      <td>{[t.dispositivo, t.monitor && `Sensor ${t.monitor}`].filter(Boolean).join(" · ") || "—"}</td>
                       <td>
                         <span style={{ color: t.activo ? "#22c55e" : "#94a3b8", fontWeight: 600 }}>
                           {t.activo ? "Sí" : "No"}
@@ -1340,11 +1340,11 @@ export default function RenacedPacienteDetalle() {
                   <select value={formTratamiento.terapia_id}
                     onChange={(e) => setFormTratamiento((f) => ({ ...f, terapia_id: e.target.value }))}>
                     <option value="">-- Seleccionar --</option>
-                    <option value="1">Dieta y ejercicio</option>
-                    <option value="2">Oral</option>
-                    <option value="3">Insulina</option>
-                    <option value="4">Insulina + Oral</option>
-                    <option value="5">Otra</option>
+                    <option value="1">Insulina</option>
+                    <option value="2">Medicamentos orales</option>
+                    <option value="3">Orales e insulina</option>
+                    <option value="4">Se desconoce</option>
+                    <option value="5">Ninguna (sin medicamento)</option>
                   </select>
                 </div>
                 <div className="form-group">
@@ -1367,7 +1367,7 @@ export default function RenacedPacienteDetalle() {
                     <option value="1">Jeringa</option>
                     <option value="2">Pluma</option>
                     <option value="3">Microinfusora</option>
-                    <option value="4">Otro</option>
+                    <option value="4">Se desconoce</option>
                   </select>
                 </div>
                 <p style={{ gridColumn: "1/-1", margin: "8px 0 0", fontSize: 12, color: "#6366f1", fontWeight: 600 }}>Insulina (opcional)</p>

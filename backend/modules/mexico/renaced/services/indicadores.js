@@ -100,7 +100,7 @@ function base(f, { conTipo = true } = {}) {
     h.hba1c, h.fecha AS hba1c_fecha,
     t.tir,
     tx.dispositivo_id,
-    COALESCE(s.sensor, 0) AS sensor,
+    (COALESCE(s.sensor, 0) = 1 OR tx.monit_glucosa_id IS NOT NULL) AS sensor,
     noi.paciente_id IS NOT NULL AS no_insulinico,
     (ev.retinopatia IS TRUE OR ec.retinopatia IS TRUE) AS retinopatia,
     ev.nefropatia IS TRUE AS nefropatia,

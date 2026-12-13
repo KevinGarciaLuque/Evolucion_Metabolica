@@ -16,6 +16,22 @@ export const getCatalogosEvaluacion = async (req, res) => {
   }
 };
 
+// Marcas y modelos de microinfusoras y de monitores continuos de glucosa
+export const getCatalogosDispositivos = async (req, res) => {
+  try {
+    const [[microinfusoras], [modelosMicroinfusora], [monitores], [modelosMonitor]] = await Promise.all([
+      req.db.query("SELECT id, marca AS nombre FROM cat_microinfusora ORDER BY id"),
+      req.db.query("SELECT id, microinfusora_id AS marca_id, modelo AS nombre FROM cat_sub_microinfusora ORDER BY modelo"),
+      req.db.query("SELECT id, descripcion AS nombre FROM cat_monit_glucosa ORDER BY id"),
+      req.db.query("SELECT id, monit_glucosa_id AS marca_id, marca AS nombre FROM cat_sub_monit_glucosa ORDER BY marca"),
+    ]);
+    res.json({ microinfusoras, modelosMicroinfusora, monitores, modelosMonitor });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Error al obtener catálogos de dispositivos" });
+  }
+};
+
 export const buscarColonias = async (req, res) => {
   try {
     const estado = String(req.query.estado || "").toUpperCase();

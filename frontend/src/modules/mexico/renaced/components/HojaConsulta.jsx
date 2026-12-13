@@ -11,6 +11,9 @@ import {
 import SeccionAcordeon from "./SeccionAcordeon";
 import HistorialTratamiento from "./HistorialTratamiento";
 import SelectorMedico from "./SelectorMedico";
+import EquiposTratamiento from "./EquiposTratamiento";
+import ParametrosInsulina from "./ParametrosInsulina";
+import { hayParametros } from "../utils/parametrosInsulina";
 import TratamientoNoInsulinico from "./TratamientoNoInsulinico";
 import ToxicomaniasCampos from "./ToxicomaniasCampos";
 import EventosAgudosCampos from "./EventosAgudosCampos";
@@ -19,10 +22,11 @@ import { escanearExamenPDF, createHojaConsulta, getConsultas, getToxicomanias, g
 
 const C = { violet: "#6366f1", green: "#22c55e", slate: "#64748b" };
 
-const TERAPIAS = [["1", "Dieta y ejercicio"], ["2", "Oral"], ["3", "Insulina"], ["4", "Insulina+Oral"], ["5", "Otra"]];
+// Los números deben coincidir con los catálogos de la base (cat_terapia, cat_dispositivo, cat_insulina)
+const TERAPIAS = [["1", "Insulina"], ["2", "Medicamentos orales"], ["3", "Orales e insulina"], ["4", "Se desconoce"], ["5", "Ninguna (sin medicamento)"]];
 const ESQUEMAS = [["1", "Tradicional"], ["2", "Premezcla"], ["3", "Basal"], ["4", "Basal-Bolo"], ["5", "Microinfusora"]];
-const DISPOSITIVOS = [["1", "Jeringa"], ["2", "Pluma"], ["3", "Microinfusora"], ["4", "Otro"]];
-const INSULINAS = [["1", "NPH"], ["2", "Glargina"], ["3", "Detemir"], ["4", "Degludec"], ["5", "Rápida"], ["6", "Lispro"], ["7", "Aspart"], ["8", "Glulisina"], ["14", "Glargina U300"], ["15", "FiAsp"]];
+const DISPOSITIVOS = [["1", "Jeringa"], ["2", "Pluma"], ["3", "Microinfusora"], ["4", "Se desconoce"]];
+const INSULINAS = [["1", "NPH"], ["2", "Glargina"], ["3", "Detemir"], ["4", "Degludec"], ["5", "Rápida"], ["6", "Lispro"], ["7", "Aspart"], ["8", "Glulisina"], ["18", "Glargina U300"], ["19", "FiAsp"], ["20", "Lyumjev"]];
 
 export const LAB_CAMPOS = [
   ["HbA1c (%)", "hba1c", "0.01"], ["Glucosa en ayuno", "glucosa_ayuno", "0.1"], ["Glucosa postprandial", "glucosa_postprandial", "0.1"],
@@ -52,7 +56,7 @@ const lleno = (v) => v !== undefined && v !== null && String(v).trim() !== "";
 const INIT = {
   visita: { peso: "", estatura: "", cintura: "", cadera: "", musculo_kg: "", grasa_kg: "", grasa_pct: "", grasa_visceral: "", perimetro_cefalico: "", pa_sistolica: "", pa_diastolica: "", percentil: "" },
   lab: { fecha_muestra: "", ...Object.fromEntries(LAB_CAMPOS.map(([, n]) => [n, ""])), observaciones: "" },
-  trat: { fecha_inicio: "", terapia_id: "", esquema_insulina_id: "", dispositivo_id: "", total_basal: "", total_bolo: "", insulinas: [{ insulina_id: "", dosis_unidades: "", frecuencia: "" }], orales: [], otros: [] },
+  trat: { fecha_inicio: "", terapia_id: "", esquema_insulina_id: "", dispositivo_id: "", microinfusora_id: "", sub_microinfusora_id: "", monit_glucosa_id: "", sub_monit_glucosa_id: "", parametros: {}, total_basal: "", total_bolo: "", insulinas: [{ insulina_id: "", dosis_unidades: "", frecuencia: "" }], orales: [], otros: [] },
   evalu: { retinopatia_id: "", edema_macular: "", nefropatia_id: "", neuropatia_id: "", pie_diabetico_id: "", enf_cardiovascular_id: "", observaciones: "" },
   edu: { tema: "", modalidad: "", duracion_min: "", educador: "", observaciones: "" },
   estilo: { actividad_fisica: "", tipo_actividad: "", minutos_semana: "", dieta_especial: "", tipo_dieta: "" },
@@ -208,7 +212,7 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
   const totalDiaria = basal >= 0 || bolo >= 0 ? (basal || 0) + (bolo || 0) : null;
   const pesoKg = parseFloat(v.peso) || parseFloat(ultima?.peso) || 0;
   const porKilo = totalDiaria != null && pesoKg > 0 ? totalDiaria / pesoKg : null;
-  const llenoTrat = ["terapia_id", "esquema_insulina_id", "dispositivo_id", "total_basal", "total_bolo"].some((k) => lleno(tr[k])) ||
+  const llenoTrat = ["terapia_id", "esquema_insulina_id", "dispositivo_id", "monit_glucosa_id", "total_basal", "total_bolo"].some((k) => lleno(tr[k])) || hayParametros(tr.parametros) ||
     tr.insulinas.some((i) => lleno(i.insulina_id)) || tr.orales.some((o) => lleno(o.antidiabetico_id)) || !!tr.otros?.some((o) => lleno(o.descripcion));
   const llenoEval = ["retinopatia_id", "edema_macular", "nefropatia_id", "neuropatia_id", "pie_diabetico_id", "enf_cardiovascular_id", "observaciones"].some((k) => lleno(f.evalu[k]));
   const llenoEdu = lleno(f.edu.tema);
@@ -442,6 +446,8 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
           </Campo>
         </div>
 
+        <EquiposTratamiento valores={tr} onChange={(campo, valor) => set("trat", campo, valor)} />
+
         <div style={{ ...subt, marginTop: 18 }}>Insulinas</div>
         {tr.insulinas.map((i, idx) => (
           <div key={idx} style={{ ...grid(160), alignItems: "end", marginBottom: 8 }}>
@@ -458,6 +464,12 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
           </div>
         ))}
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => set("trat", "insulinas", [...tr.insulinas, { insulina_id: "", dosis_unidades: "", frecuencia: "" }])}><FiPlus /> Otra insulina</button>
+
+        <div style={{ ...subt, marginTop: 18 }}>Parámetros de insulina</div>
+        <p style={{ fontSize: 12.5, color: C.slate, margin: "0 0 12px" }}>
+          Captura solo lo que cambie: lo demás se conserva del tratamiento en curso.
+        </p>
+        <ParametrosInsulina valor={tr.parametros} onChange={(p) => set("trat", "parametros", p)} />
 
         <div style={{ ...subt, marginTop: 18 }}>Dosis total de insulina</div>
         <div style={{ ...grid(160), alignItems: "end" }}>

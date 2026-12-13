@@ -11,6 +11,17 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.42.0",
+    alcance: "mexico",
+    fecha: "2026-12-13",
+    titulo: "Microinfusora, sensor y parámetros de insulina",
+    cambios: [
+      "En Tratamiento se elige la marca y el modelo de la microinfusora y del sensor de glucosa",
+      "Nuevos parámetros de insulina: relación insulina-carbohidratos, factor de corrección y metas por horario, insulina activa, sistema y límites de la microinfusora",
+      "Corrección importante: las listas de Terapia, Insulina (Glargina U300 y FiAsp) e Institución guardaban una opción distinta a la elegida. Revisa lo capturado antes en esos campos",
+    ],
+  },
+  {
     version: "1.41.0",
     alcance: "mexico",
     fecha: "2026-12-13",
