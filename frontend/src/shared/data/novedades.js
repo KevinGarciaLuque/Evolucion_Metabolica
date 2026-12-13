@@ -11,6 +11,16 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.32.3",
+    alcance: "mexico",
+    fecha: "2026-12-12",
+    titulo: "CURP temporales del sistema anterior",
+    cambios: [
+      "Ya se pueden editar y guardar los pacientes que traen una CURP temporal (TEMPO), con un aviso para capturar la real",
+      "En pacientes nuevos no se aceptan CURP temporales: se escribe la real o se deja vacía",
+    ],
+  },
+  {
     version: "1.32.2",
     alcance: "mexico",
     fecha: "2026-12-12",

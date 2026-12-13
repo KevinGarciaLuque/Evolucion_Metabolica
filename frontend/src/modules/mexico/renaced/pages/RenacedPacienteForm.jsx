@@ -94,8 +94,15 @@ function errorFecha(v) {
   return null;
 }
 
-function errorCurp(curp, fecha) {
+// El sistema anterior llenaba con "TEMPO" las CURP que no se conocían. Se aceptan solo si el
+// paciente ya la traía; no se pueden capturar en registros nuevos.
+const esCurpTemporal = (curp) => /TEMPO$/.test(curp || "");
+
+function errorCurp(curp, fecha, curpGuardada) {
   if (!curp) return null;
+  if (esCurpTemporal(curp)) {
+    return curp === curpGuardada ? null : "No se permiten CURP temporales (TEMPO). Escribe la CURP real o deja el campo vacío";
+  }
   if (!CURP_RE.test(curp)) return "El CURP no tiene un formato válido (18 caracteres)";
   if (fecha) {
     const [a, m, d] = fecha.split("-");
@@ -169,6 +176,7 @@ export default function RenacedPacienteForm() {
   const [guardando, setGuardando]   = useState(false);
   const [error, setError]           = useState(null);
   const [inicialesAuto, setInicialesAuto] = useState(true);
+  const [curpGuardada, setCurpGuardada] = useState("");
   const [curpDuplicado, setCurpDuplicado] = useState(null); // { id, nombre, ap_pat, ap_mat } | null
   const [confirmaCurpDuplicado, setConfirmaCurpDuplicado] = useState(false);
   const [verificandoCurp, setVerificandoCurp] = useState(false);
@@ -231,6 +239,7 @@ export default function RenacedPacienteForm() {
         tiene_consentimiento:   Boolean(p.tiene_consentimiento),
         estatus_id:             p.estatus_id || 1,
       });
+      setCurpGuardada(p.curp || "");
       if (p.iniciales) setInicialesAuto(false);
     }).catch(() => setError("No se pudo cargar el paciente"));
   }, [id, esEdicion]);
@@ -307,7 +316,7 @@ export default function RenacedPacienteForm() {
     }
     const errF = errorFecha(form.fecha_nacimiento);
     if (errF) { setError(errF); return; }
-    const errC = errorCurp(form.curp, form.fecha_nacimiento);
+    const errC = errorCurp(form.curp, form.fecha_nacimiento, curpGuardada);
     if (errC) { setError(errC); return; }
     if (curpDuplicado && !confirmaCurpDuplicado) {
       setError("Ya existe un paciente con este CURP. Confirma que quieres registrarlo de todas formas, o revisa el expediente existente.");
@@ -468,8 +477,11 @@ export default function RenacedPacienteForm() {
                 style={{ textTransform: "uppercase", fontFamily: "monospace", letterSpacing: "0.05em" }}
                 placeholder="XXXX000000XXXXXXXX"
               />
-              {form.curp.length === 18 && errorCurp(form.curp, form.fecha_nacimiento) && (
-                <span style={msgError}>{errorCurp(form.curp, form.fecha_nacimiento)}</span>
+              {form.curp.length === 18 && errorCurp(form.curp, form.fecha_nacimiento, curpGuardada) && (
+                <span style={msgError}>{errorCurp(form.curp, form.fecha_nacimiento, curpGuardada)}</span>
+              )}
+              {esCurpTemporal(form.curp) && form.curp === curpGuardada && (
+                <span style={{ fontSize: 12, color: "#b45309" }}>CURP temporal del sistema anterior: captura la real cuando la tengas.</span>
               )}
               {verificandoCurp && (
                 <span style={{ fontSize: 12, color: "#94a3b8" }}>Verificando…</span>
