@@ -11,6 +11,16 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.43.1",
+    alcance: "mexico",
+    fecha: "2026-12-13",
+    titulo: "Usuarios de solo consulta",
+    cambios: [
+      "Los usuarios de solo consulta ya no ven los botones para agregar laboratorios ni para importar reportes",
+      "La pantalla Importar MCG ya no se abre para usuarios de solo consulta",
+    ],
+  },
+  {
     version: "1.43.0",
     alcance: "mexico",
     fecha: "2026-12-13",
