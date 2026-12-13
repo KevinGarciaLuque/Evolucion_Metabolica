@@ -194,6 +194,11 @@ export const descargarExcel = async () => {
     if (st.estado === "error") throw new Error(st.error || "Error al generar el Excel");
   }
 };
+export const descargarExcelPaciente = (id) =>
+  api.get(`${BASE}/reportes/paciente/${id}/excel`, { responseType: "blob", timeout: 2 * 60 * 1000 });
+export const getResumenAtenciones = (params) => api.get(`${BASE}/reportes/atenciones/resumen`, { params });
+export const descargarAtenciones = (params) =>
+  api.get(`${BASE}/reportes/atenciones/excel`, { params, responseType: "blob", timeout: 10 * 60 * 1000 });
 export const descargarCSV   = () => api.get(`${BASE}/reportes/csv`,   { responseType: "blob" });
 export const descargarPDF   = () => api.get(`${BASE}/reportes/pdf`,   { responseType: "blob" });
 export const descargarReporteClinica = (unidadId) =>

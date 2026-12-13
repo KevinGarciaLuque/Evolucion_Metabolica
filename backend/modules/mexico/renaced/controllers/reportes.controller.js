@@ -3,6 +3,8 @@ import { zonaDeUsuario } from "../utils/zonaClinica.js";
 import { exportarCSVStream, iniciarExcel, obtenerTrabajo, trabajosActivos } from "../services/exportacion.js";
 import { hoyEn, fechaLargaEn } from "../../../../shared/utils/zonaHoraria.js";
 import { unidadPermitida } from "../middlewares/scopeClinica.js";
+import { armarExpedienteExcel } from "../services/expedienteExcel.js";
+import { buscarAtenciones, escribirAtencionesExcel } from "../services/atencionesExcel.js";
 
 // "Hoy" según la zona horaria del país del usuario (no la del servidor, que está en UTC)
 const zonaDe = (req) => zonaDeUsuario(req.db, req.usuario);
@@ -41,6 +43,74 @@ export const descargarExportExcel = async (req, res) => {
 
 // Compatibilidad: GET /reportes/excel responde con el mismo flujo pero sin esperar
 export const exportarExcel = (req, res) => res.status(410).json({ error: "Usa POST /reportes/excel/iniciar" });
+
+// ── Excel de UN paciente con todo su historial ──────────────────────────────
+// GET /reportes/paciente/:id/excel
+export const exportarPacienteExcel = async (req, res) => {
+  try {
+    const [[paciente]] = await req.db.query(
+      `SELECT p.*, TIMESTAMPDIFF(YEAR, p.fecha_nacimiento, CURDATE()) AS edad, u.nombre AS unidad
+         FROM paciente p
+         LEFT JOIN unidad_servicio_salud u ON u.id = p.unidad_servicio_id
+        WHERE p.id = ?`, [req.params.id]
+    );
+    if (!paciente) return res.status(404).json({ error: "Paciente no encontrado" });
+    if (!unidadPermitida(req.alcance, paciente.unidad_servicio_id)) {
+      return res.status(403).json({ error: "No tienes acceso a pacientes de otra clínica" });
+    }
+
+    const wb = await armarExpedienteExcel(req.db, paciente, { anonimo: !!req.alcance.anonimo });
+    const buffer = await wb.xlsx.writeBuffer();
+    const fecha = hoyEn(await zonaDe(req));
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.setHeader("Content-Disposition", `attachment; filename="RENACED_Paciente_${paciente.id}_${fecha}.xlsx"`);
+    res.send(Buffer.from(buffer));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Error al generar el Excel del paciente" });
+  }
+};
+
+// ── Atenciones por periodo y clínica ─────────────────────────────────────────
+// GET /reportes/atenciones/(resumen|excel)?desde=AAAA-MM-DD&hasta=AAAA-MM-DD&unidad_id=
+function filtrosAtenciones(req) {
+  const { desde, hasta } = req.query;
+  const fechaValida = (f) => /^\d{4}-\d{2}-\d{2}$/.test(f || "") && !Number.isNaN(Date.parse(f));
+  if (!fechaValida(desde) || !fechaValida(hasta)) return { error: "Indica las fechas desde y hasta" };
+  if (desde > hasta) return { error: "La fecha inicial es posterior a la final" };
+  return { desde, hasta, unidadId: unidadDe(req) };
+}
+
+export const resumenAtenciones = async (req, res) => {
+  try {
+    const f = filtrosAtenciones(req);
+    if (f.error) return res.status(400).json({ error: f.error });
+    const atenciones = await buscarAtenciones(req.db, f);
+    res.json({
+      atenciones: atenciones.length,
+      consultas: atenciones.filter((a) => a.consulta_id).length,
+      pacientes: new Set(atenciones.map((a) => a.paciente_id)).size,
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Error al consultar las atenciones" });
+  }
+};
+
+export const exportarAtencionesExcel = async (req, res) => {
+  try {
+    const f = filtrosAtenciones(req);
+    if (f.error) return res.status(400).json({ error: f.error });
+    const atenciones = await buscarAtenciones(req.db, f);
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.setHeader("Content-Disposition", `attachment; filename="RENACED_Atenciones_${f.desde}_a_${f.hasta}.xlsx"`);
+    await escribirAtencionesExcel(req.db, atenciones, { ...f, anonimo: !!req.alcance.anonimo, salida: res });
+  } catch (err) {
+    console.error(err);
+    if (!res.headersSent) res.status(500).json({ error: "Error al generar el reporte de atenciones" });
+    else res.destroy(); // archivo a medias: se corta la descarga para que no parezca completo
+  }
+};
 
 // ── CSV (lista de pacientes) en streaming ────────────────────────────────────
 export const exportarCSV = async (req, res) => {
