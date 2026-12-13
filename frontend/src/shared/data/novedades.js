@@ -11,6 +11,16 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.33.2",
+    alcance: "mexico",
+    fecha: "2026-12-12",
+    titulo: "Enlaces entre la plataforma y la página de RENACED México",
+    cambios: [
+      "Al elegir México en la plataforma se abre renaced-diabetestipo1.mx",
+      "El botón Evolución Metabólica de la página de México vuelve a la página principal de la plataforma",
+    ],
+  },
+  {
     version: "1.33.1",
     alcance: "mexico",
     fecha: "2026-12-12",

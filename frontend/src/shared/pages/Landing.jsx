@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { destinoEnDominioPropio } from "../utils/dominios";
 import { getEstadisticasPublicas } from "../api/publicApi";
 import MetabolicHero from "../components/hero/MetabolicHero";
 import SobreNosotros from "../components/hero/SobreNosotros";
@@ -12,7 +13,7 @@ function loginDePais(codigo) {
 }
 
 // Si el país tiene su página web activa se va primero allí; si no, directo al login.
-const destinoDePais = (p) => p.pagina_ruta || loginDePais(p.codigo);
+const destinoDePais = (p) => destinoEnDominioPropio(p.pagina_ruta || loginDePais(p.codigo));
 
 export default function Landing({ variant = "video" }) {
   const [paises, setPaises] = useState([]);
