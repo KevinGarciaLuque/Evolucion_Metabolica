@@ -1,5 +1,6 @@
 import { lazy } from "react";
-import { Route } from "react-router-dom";
+import { Route, Navigate } from "react-router-dom";
+import { ES_DOMINIO_RENACED_MX } from "../../../shared/utils/dominios";
 import RenacedProtectedRoute from "./components/RenacedProtectedRoute";
 
 // Las pantallas se cargan bajo demanda: el usuario solo descarga lo que visita.
@@ -21,7 +22,8 @@ const RenacedMapaPacientes = lazy(() => import("./pages/RenacedMapaPacientes"));
 const RenacedPaginaWeb = lazy(() => import("./pages/RenacedPaginaWeb"));
 
 export default [
-  <Route key="0" path="/renaced/login" element={<RenacedLogin />} />,
+  <Route key="0" path="/renaced/login" element={ES_DOMINIO_RENACED_MX ? <Navigate to="/registro/" replace /> : <RenacedLogin />} />,
+  <Route key="registro" path="/registro" element={ES_DOMINIO_RENACED_MX ? <RenacedLogin /> : <Navigate to="/renaced/login" replace />} />,
   <Route key="1" path="/renaced/dashboard" element={<RenacedProtectedRoute><RenacedDashboard /></RenacedProtectedRoute>} />,
   <Route key="2" path="/renaced/pacientes" element={<RenacedProtectedRoute><RenacedPacientesList /></RenacedProtectedRoute>} />,
   <Route key="3" path="/renaced/pacientes/nuevo" element={<RenacedProtectedRoute><RenacedPacienteForm /></RenacedProtectedRoute>} />,

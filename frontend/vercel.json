@@ -8,7 +8,7 @@
       ]
     },
     {
-      "source": "/(manifest.webmanifest|manifest-renaced.webmanifest)",
+      "source": "/(manifest.webmanifest|manifest-renaced.webmanifest|manifest-renaced-dominio.webmanifest)",
       "headers": [
         { "key": "Cache-Control", "value": "no-cache" },
         { "key": "Content-Type", "value": "application/manifest+json" }
@@ -16,10 +16,8 @@
     }
   ],
   "redirects": [
-    { "source": "/registro", "has": [{ "type": "host", "value": "renaced-diabetestipo1.mx" }], "destination": "/mexico/renaced", "permanent": false },
-    { "source": "/registro/:ruta*", "has": [{ "type": "host", "value": "renaced-diabetestipo1.mx" }], "destination": "/mexico/renaced", "permanent": false },
-    { "source": "/registro", "has": [{ "type": "host", "value": "www.renaced-diabetestipo1.mx" }], "destination": "/mexico/renaced", "permanent": false },
-    { "source": "/registro/:ruta*", "has": [{ "type": "host", "value": "www.renaced-diabetestipo1.mx" }], "destination": "/mexico/renaced", "permanent": false }
+    { "source": "/registro/:ruta+", "has": [{ "type": "host", "value": "renaced-diabetestipo1.mx" }], "destination": "/registro/", "permanent": false },
+    { "source": "/registro/:ruta+", "has": [{ "type": "host", "value": "www.renaced-diabetestipo1.mx" }], "destination": "/registro/", "permanent": false }
   ],
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }

@@ -21,8 +21,10 @@
     <!-- Selección del manifest por país (va después de las etiquetas que modifica) -->
     <script>
       (function () {
-        var renaced = location.pathname.indexOf("/renaced") === 0;
-        document.getElementById("manifest-link").href = renaced ? "/manifest-renaced.webmanifest" : "/manifest.webmanifest";
+        // El dominio propio de RENACED México tiene su login en /registro/ y su propio manifest.
+        var dominioMx = /^(www\.)?renaced-diabetestipo1\.mx$/i.test(location.hostname);
+        var renaced = dominioMx || location.pathname.indexOf("/renaced") === 0;
+        document.getElementById("manifest-link").href = dominioMx ? "/manifest-renaced-dominio.webmanifest" : renaced ? "/manifest-renaced.webmanifest" : "/manifest.webmanifest";
         document.documentElement.setAttribute("data-pwa", renaced ? "renaced" : "general");
         if (renaced) document.getElementById("apple-title").setAttribute("content", "RENACED");
       })();

@@ -4,10 +4,14 @@ import { useEffect, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import { getPaginaPublica } from "../api/publicApi";
 import PaginaWebVista from "./PaginaWebVista";
+import { ES_DOMINIO_RENACED_MX } from "../utils/dominios";
 import Nieve from "../components/Nieve";
 
-export default function PaginaWebPublica() {
-  const { pais, sistema } = useParams();
+// pais y sistema llegan por la dirección, o fijos cuando la página es la raíz de un dominio propio.
+export default function PaginaWebPublica(props) {
+  const params = useParams();
+  const pais = props.pais || params.pais;
+  const sistema = props.sistema || params.sistema;
   const [pagina, setPagina] = useState(null);
   const [estado, setEstado] = useState("cargando"); // cargando | ok | no
 
@@ -19,7 +23,8 @@ export default function PaginaWebPublica() {
   }, [pais, sistema]);
 
   if (estado === "cargando") return <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", color: "#64748b" }}>Cargando…</div>;
-  if (estado === "no") return <Navigate to="/" replace />;
+  // En el dominio propio "/" es esta misma página: si no está activa se va al inicio de sesión.
+  if (estado === "no") return <Navigate to={ES_DOMINIO_RENACED_MX ? "/registro/" : "/"} replace />;
 
   // Recarga completa: el navegador toma el manifest (app instalable) del país.
   return (

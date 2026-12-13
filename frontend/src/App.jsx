@@ -28,7 +28,7 @@ function App() {
         <BrowserRouter>
           <Suspense fallback={<Cargando />}>
             <Routes>
-              <Route path="/" element={ES_DOMINIO_RENACED_MX ? <Navigate to="/mexico/renaced" replace /> : <Landing />} />
+              <Route path="/" element={ES_DOMINIO_RENACED_MX ? <PaginaWebPublica pais="mexico" sistema="renaced" /> : <Landing />} />
               <Route path="/login" element={<Login />} />
               {rutasModulos}
               {/* Página web pública de un país: /mexico/renaced. Las rutas fijas de arriba tienen prioridad. */}
