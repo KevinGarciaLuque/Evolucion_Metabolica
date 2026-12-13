@@ -34,6 +34,7 @@ Pasos:
    node scripts/mexico/renaced/migrate_renaced_tratamiento_otx.cjs
    node scripts/mexico/renaced/migrate_renaced_ajuste_dosis.cjs
    node scripts/mexico/renaced/migrate_fix_terapia.cjs
+   node scripts/mexico/renaced/migrate_renaced_duplicados.cjs
    ```
    Todos escriben directo a **Railway (producción)** — el destino sale de `DB_HOST`/`RENACED_MX_DB_NAME` en `.env`, no de una base local.
 

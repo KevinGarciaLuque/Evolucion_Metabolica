@@ -11,6 +11,17 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.32.2",
+    alcance: "mexico",
+    fecha: "2026-12-12",
+    titulo: "Importación del sistema anterior con el estatus real de cada paciente",
+    cambios: [
+      "Los pacientes se importan como activos, de baja o inactivos, igual que en el sistema anterior",
+      "Los registros marcados como duplicados ya no cuentan como pacientes y sus datos pasan al registro vigente",
+      "Si dos pacientes activos comparten CURP, se conservan los dos y el segundo queda sin CURP",
+    ],
+  },
+  {
     version: "1.32.1",
     alcance: "global",
     fecha: "2026-12-09",

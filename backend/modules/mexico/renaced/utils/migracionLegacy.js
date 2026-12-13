@@ -30,6 +30,7 @@ const PASOS = [
   ["Tratamiento otros",             "migrate_renaced_tratamiento_otx.cjs"],
   ["Ajuste de dosis",               "migrate_renaced_ajuste_dosis.cjs"],
   ["Corrección de terapia",         "migrate_fix_terapia.cjs"],
+  ["Unir pacientes duplicados",     "migrate_renaced_duplicados.cjs"],
 ];
 
 // Solo en modo "actualizar": los pacientes recién cargados reciben folio (los que ya tenían conservan el suyo)

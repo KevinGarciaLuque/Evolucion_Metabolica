@@ -3,6 +3,7 @@
 // Ejecutar desde la carpeta backend: node migrate_renaced_datos.cjs
 
 const mysql = require("mysql2/promise");
+const { planear } = require("./migrate_plan_pacientes.cjs");
 require("dotenv").config({ path: require("path").join(__dirname, "..", "..", "..", ".env") });
 
 // ── Origen: MySQL LOCAL con el dump original ──────────────────────────────────
@@ -83,7 +84,11 @@ async function migrar() {
   // ════════════════════════════════════════════════════════════
   console.log("📦 3/7 paciente…");
   const [pacientes] = await origen.query(`SELECT * FROM paciente`);
+  const [cambios] = await origen.query(`SELECT * FROM paciente_cambio_estatus`);
+  const plan = planear(pacientes, cambios);
+  console.log(`   ℹ️  ${plan.descartados.size} registros duplicados no se crean como pacientes`);
   for (const p of pacientes) {
+    if (plan.descartados.has(Number(p.paciente_cve))) continue;
     try {
       await destino.query(
         `INSERT INTO paciente (
@@ -99,7 +104,7 @@ async function migrar() {
           tiene_consentimiento, consentimiento_ruta,
           estatus_id, fecha_alta,
           defuncion_folio, defuncion_fecha, defuncion_causa
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?,?)
+        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
         ON DUPLICATE KEY UPDATE nombre = VALUES(nombre)`,
         [
           p.paciente_cve,
@@ -110,7 +115,7 @@ async function migrar() {
           p.paciente_ap_mat                 || null,
           p.paciente_sexo                   || "F",
           p.paciente_fe_nac                 || null,
-          p.paciente_curp                   || null,
+          plan.sinCurp.has(Number(p.paciente_cve)) ? null : p.paciente_curp || null,
           p.estado_curp_nacimiento          || null,
           p.delmunicipio_cve_nacimiento     || null,
           p.pais_cve_nacimiento             || null,
@@ -130,6 +135,7 @@ async function migrar() {
           p.aviso_ruta                      || null,
           p.paciente_consentimiento === "SI" ? 1 : 0,
           p.consentimiento_ruta             || null,
+          plan.estatus.get(Number(p.paciente_cve))?.estatus || 1,
           p.paciente_alta_sistema           || null,
           p.paciente_defuncion_folio        || null,
           p.paciente_defuncion_fecha        || null,
