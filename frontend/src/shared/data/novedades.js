@@ -11,6 +11,16 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.41.0",
+    alcance: "mexico",
+    fecha: "2026-12-13",
+    titulo: "Vitamina B12 en laboratorio",
+    cambios: [
+      "Nueva casilla de Vitamina B12 en el laboratorio de la consulta, que también se llena al subir el examen en PDF",
+      "El historial de consultas ahora muestra todos los resultados de laboratorio capturados, como vitamina D, ácido úrico, anticuerpos y orina",
+    ],
+  },
+  {
     version: "1.40.0",
     alcance: "mexico",
     fecha: "2026-12-13",

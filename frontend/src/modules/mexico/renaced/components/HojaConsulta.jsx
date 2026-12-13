@@ -31,7 +31,7 @@ export const LAB_CAMPOS = [
   ["Microalbuminuria", "microalbuminuria", "0.1"], ["TSH (µUI/ml)", "tsh", "0.001"], ["Péptido C (ng/ml)", "c_peptido", "0.001"],
   ["Anti-GAD (nmol/L)", "anti_gad", "0.01"], ["Anti-IA2 (nmol/L)", "anti_ia2", "0.01"],
   ["Glucosa al azar (mg/dl)", "glucosa_azar", "0.1"], ["Péptido C al azar (ng/ml)", "peptido_c_azar", "0.001"],
-  ["25-OH Vitamina D (ng/ml)", "vitamina_d", "0.01"], ["Ácido úrico (mg/dl)", "acido_urico", "0.001"],
+  ["25-OH Vitamina D (ng/ml)", "vitamina_d", "0.01"], ["Vitamina B12 (pg/ml)", "vitamina_b12", "0.01"], ["Ácido úrico (mg/dl)", "acido_urico", "0.001"],
   ["Anti-Insulina (nmol/L)", "anti_insulina", "0.01"], ["Anti-Islotes (nmol/L)", "anti_islotes", "0.01"],
   ["Anti-ZnT8 (nmol/L)", "anti_zct8", "0.01"], ["Anti-TPO (UI/ml)", "anti_tpo", "0.1"],
   ["Creatinina urinaria (mg/dl)", "creatinina_urinaria", "0.01"], ["Relación Alb/Creat (mg/g)", "rel_album_creat", "0.01"],

@@ -23,6 +23,8 @@ export const ANALITOS = [
     re: /^glucosa\s+(al\s+azar|aleatoria|casual)/i },
   { col: "glucosa_ayuno",       label: "Glucosa en ayuno",              unidad: "mg/dl",
     re: /^glucosa(\s*,?\s*(en\s+ayuno?s?|en\s+suero|s[eé]rica|suero|plasm[aá]tica(\s+en\s+ayuno?s?)?))?(?=\s+\d)/i },
+  { col: "vitamina_b12",        label: "Vitamina B12",                  unidad: "pg/ml",
+    re: /^(vitamina\s+b\s*-?\s*12|(ciano)?cobalamina)/i },
   { col: "vitamina_d",          label: "Vitamina D (25-OH)",            unidad: "ng/ml",
     re: /^(25\s*-?\s*(oh|hidroxi)\s*)?vitamina\s+d(\s+25\s*-?\s*(oh|hidroxi))?/i },
   { col: "volumen_urinario",    label: "Volumen urinario",              unidad: "ml",

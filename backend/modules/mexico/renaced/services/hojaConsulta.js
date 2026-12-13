@@ -11,7 +11,7 @@ export const LAB_COLS = [
   "hba1c", "glucosa_ayuno", "glucosa_postprandial", "colesterol_total", "hdl", "ldl",
   "trigliceridos", "creatinina", "tasa_filtracion", "microalbuminuria", "tsh",
   "c_peptido", "anti_gad", "anti_ia2", "insulinemia",
-  "glucosa_azar", "peptido_c_azar", "acido_urico", "vitamina_d", "anti_insulina", "anti_islotes",
+  "glucosa_azar", "peptido_c_azar", "acido_urico", "vitamina_d", "vitamina_b12", "anti_insulina", "anti_islotes",
   "anti_zct8", "anti_tpo", "creatinina_urinaria", "rel_album_creat", "volumen_urinario",
   "archivo_pdf", "observaciones",
 ];

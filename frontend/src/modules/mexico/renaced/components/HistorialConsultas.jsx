@@ -13,6 +13,10 @@ const LAB_ETIQUETAS = {
   colesterol_total: ["Colesterol total", "mg/dl"], hdl: ["HDL", "mg/dl"], ldl: ["LDL", "mg/dl"], trigliceridos: ["Triglicéridos", "mg/dl"],
   creatinina: ["Creatinina", "mg/dl"], tasa_filtracion: ["TFG", "ml/min"], microalbuminuria: ["Microalbuminuria", ""],
   tsh: ["TSH", "µUI/ml"], c_peptido: ["Péptido C", "ng/ml"], anti_gad: ["Anti-GAD", "nmol/L"], anti_ia2: ["Anti-IA2", "nmol/L"], insulinemia: ["Insulinemia", ""],
+  glucosa_azar: ["Glucosa al azar", "mg/dl"], peptido_c_azar: ["Péptido C al azar", "ng/ml"], acido_urico: ["Ácido úrico", "mg/dl"],
+  vitamina_d: ["25-OH Vitamina D", "ng/ml"], vitamina_b12: ["Vitamina B12", "pg/ml"], anti_insulina: ["Anti-Insulina", "nmol/L"],
+  anti_islotes: ["Anti-Islotes", "nmol/L"], anti_zct8: ["Anti-ZnT8", "nmol/L"], anti_tpo: ["Anti-TPO", "UI/ml"],
+  creatinina_urinaria: ["Creatinina urinaria", "mg/dl"], rel_album_creat: ["Relación Alb/Creat", "mg/g"], volumen_urinario: ["Volumen urinario", "ml"],
 };
 
 // "Inicio 2026-01-10 · Finalizó 2026-03-02"

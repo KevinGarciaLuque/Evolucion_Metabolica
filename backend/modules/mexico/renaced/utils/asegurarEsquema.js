@@ -38,6 +38,7 @@ const COLUMNAS = [
   ["laboratorio", "glucosa_azar",        "DECIMAL(7,2) DEFAULT NULL"],
   ["laboratorio", "peptido_c_azar",      "DECIMAL(7,3) DEFAULT NULL"],
   ["laboratorio", "acido_urico",         "DECIMAL(6,3) DEFAULT NULL"],
+  ["laboratorio", "vitamina_b12",        "DECIMAL(8,2) DEFAULT NULL"],
   ["laboratorio", "vitamina_d",          "DECIMAL(6,2) DEFAULT NULL"],
   ["laboratorio", "anti_insulina",       "DECIMAL(9,2) DEFAULT NULL"],
   ["laboratorio", "anti_islotes",        "DECIMAL(9,2) DEFAULT NULL"],
