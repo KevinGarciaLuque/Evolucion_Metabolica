@@ -11,6 +11,15 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.37.1",
+    alcance: "mexico",
+    fecha: "2026-12-13",
+    titulo: "Decimales en los resultados de laboratorio",
+    cambios: [
+      "Las casillas de laboratorio de la consulta aceptan decimales escritos con punto o con coma",
+    ],
+  },
+  {
     version: "1.37.0",
     alcance: "mexico",
     fecha: "2026-12-13",

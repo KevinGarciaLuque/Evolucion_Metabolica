@@ -38,6 +38,14 @@ export const LAB_CAMPOS = [
 ];
 
 const hoy = () => hoyISO();
+
+// Casillas de laboratorio: aceptan punto o coma, con las cifras decimales que guarda la base.
+// Devuelve null si lo escrito no es un número (se ignora la tecla).
+const decimalesDe = (campo, step) => (campo === "anti_tpo" ? 1 : step === "0.001" ? 3 : 2);
+function numeroDecimal(texto, decimales) {
+  const v = texto.replace(",", ".");
+  return new RegExp(`^\\d{0,6}(\\.\\d{0,${decimales}})?$`).test(v) ? v : null;
+}
 const lleno = (v) => v !== undefined && v !== null && String(v).trim() !== "";
 
 const INIT = {
@@ -212,7 +220,11 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
       const payload = {
         fecha_consulta: fecha,
         visita: { ...f.visita, estatura: estCm > 0 ? (estCm / 100).toFixed(3) : "", imc, indice_cc: icc, ica },
-        laboratorio: llenoLab ? { ...f.lab, fecha_muestra: otraFechaLab ? f.lab.fecha_muestra : "" } : null,
+        laboratorio: llenoLab ? {
+          ...f.lab,
+          ...Object.fromEntries(LAB_CAMPOS.filter(([, n]) => f.lab[n] === ".").map(([, n]) => [n, ""])),
+          fecha_muestra: otraFechaLab ? f.lab.fecha_muestra : "",
+        } : null,
         tratamiento: llenoTrat ? f.trat : null,
         evaluacion: llenoEval ? f.evalu : null,
         educacion: llenoEdu ? f.edu : null,
@@ -352,7 +364,7 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
         )}
         <div style={grid(180)}>
           {LAB_CAMPOS.map(([label, name, step]) => (
-            <Campo key={name} label={label}><input type="number" step={step} value={f.lab[name]} onChange={(e) => set("lab", name, e.target.value)} /></Campo>
+            <Campo key={name} label={label}><input type="text" inputMode="decimal" value={f.lab[name]} onChange={(e) => { const n = numeroDecimal(e.target.value, decimalesDe(name, step)); if (n !== null) set("lab", name, n); }} /></Campo>
           ))}
         </div>
         <div style={{ marginTop: 14 }}>
