@@ -11,6 +11,16 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.39.3",
+    alcance: "mexico",
+    fecha: "2026-12-13",
+    titulo: "Ajustes en Diagnóstico y Patologías",
+    cambios: [
+      "En Diagnóstico, peso, estatura e IMC ya no se capturan: solo se muestran cuando el registro los tiene",
+      "En Patologías asociadas se captura solo el año estimado del diagnóstico",
+    ],
+  },
+  {
     version: "1.39.2",
     alcance: "mexico",
     fecha: "2026-12-13",

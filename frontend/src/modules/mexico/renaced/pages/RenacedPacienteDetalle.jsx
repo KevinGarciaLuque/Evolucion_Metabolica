@@ -1799,7 +1799,7 @@ export default function RenacedPacienteDetalle() {
               <h3 style={{ margin:"0 0 14px", fontSize:"0.9rem", color:"#6366f1" }}>Patologías Asociadas</h3>
               {patologia.map(p=>(
                 <InfoRow key={p.id} label={p.nombre}
-                  value={[p.fecha_dx?.slice(0,10), p.activa===0?"(inactiva)":null, p.observaciones].filter(Boolean).join(" · ") || "—"} />
+                  value={[p.fecha_dx?.slice(0,4), p.activa===0?"(inactiva)":null, p.observaciones].filter(Boolean).join(" · ") || "—"} />
               ))}
             </div>
           )}

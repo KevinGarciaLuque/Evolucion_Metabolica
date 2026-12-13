@@ -153,6 +153,8 @@ async function crearTraductor(db) {
 
   return async (tabla, col, v, fila) => {
     if (vacio(v)) return null;
+    // En patologías solo se registra el año (estimado) del diagnóstico
+    if (tabla === "patologia" && col === "fecha_dx") return v instanceof Date ? v.getFullYear() : Number(String(v).slice(0, 4));
     if (CATALOGOS[col]) {
       const [t, c] = CATALOGOS[col];
       return (await mapa(t + c, `SELECT id AS k, ${c} AS v FROM ${t}`)).get(String(v)) ?? v;

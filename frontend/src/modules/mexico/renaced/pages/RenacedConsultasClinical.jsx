@@ -255,11 +255,6 @@ export default function RenacedConsultasClinical() {
     const val = type === "checkbox" ? (checked ? 1 : 0) : value;
     setDx((f) => {
       const next = { ...f, [name]: val };
-      if (name === "peso" || name === "estatura") {
-        const p = parseFloat(name === "peso" ? val : f.peso);
-        const h = parseFloat(name === "estatura" ? val : f.estatura);
-        if (p > 0 && h > 0) next.imc = (p / (h * h)).toFixed(2);
-      }
       if (name === "tipo_diabetes_id" && value !== "4") next.tipo_diabetes_otra_id = "";
       return next;
     });
@@ -317,10 +312,22 @@ export default function RenacedConsultasClinical() {
   }
 
   // ── Patologías ────────────────────────────────────────────────────────────
+  const anioPat = (p) => p.anio ?? (p.fecha_dx || "").slice(0, 4);
   async function guardarPat(e) {
     e.preventDefault(); setPatLoad(true); setPatOk(""); setPatErr("");
     try {
-      await savePatologia(pacienteId, { enfermedades: patList.filter((p) => p.nombre.trim()) });
+      const llenas = patList.filter((p) => p.nombre.trim());
+      const hoy = new Date().getFullYear();
+      if (llenas.some((p) => anioPat(p) && (anioPat(p) < 1900 || anioPat(p) > hoy))) {
+        setPatErr(`Escribe el año con 4 dígitos, entre 1900 y ${hoy}`);
+        return;
+      }
+      // Solo se captura el año; si no cambió, se conserva la fecha completa que ya estaba guardada
+      const enfermedades = llenas.map(({ anio, ...p }) => {
+        const a = anio ?? p.fecha_dx.slice(0, 4);
+        return { ...p, fecha_dx: !a ? "" : p.fecha_dx.startsWith(a) ? p.fecha_dx : `${a}-01-01` };
+      });
+      await savePatologia(pacienteId, { enfermedades });
       setPatOk("Patologías guardadas"); setTimeout(() => setPatOk(""), 3000); cargarPat(); cerrarAb("pat");
     } catch (err) { setPatErr(err.response?.data?.error || "Error al guardar"); }
     finally { setPatLoad(false); }
@@ -458,11 +465,14 @@ export default function RenacedConsultasClinical() {
           <div className="card" style={{ marginBottom: 16 }}>
             <h3 style={{ margin: "0 0 14px", fontSize: "0.9rem", color: "#6366f1" }}>Somatometría al Diagnóstico</h3>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 14 }}>
-              <Campo label="Peso (kg)"><input type="number" step="0.01" name="peso" value={dx.peso} onChange={cambiarDx} /></Campo>
-              <Campo label="Estatura (m)"><input type="number" step="0.01" name="estatura" value={dx.estatura} onChange={cambiarDx} /></Campo>
-              <Campo label={<>IMC <span style={{ fontSize: 11, color: "#94a3b8" }}>(auto)</span></>}>
-                <input type="number" step="0.01" name="imc" value={dx.imc} onChange={cambiarDx} style={{ background: dx.peso && dx.estatura ? "#f0fdf4" : undefined }} />
-              </Campo>
+              {/* Peso, estatura e IMC del diagnóstico ya no se capturan: solo se muestran si el registro los tiene */}
+              {[["Peso (kg)", dx.peso], ["Estatura (m)", dx.estatura], ["IMC", dx.imc]]
+                .filter(([, valor]) => parseFloat(valor) > 0)
+                .map(([etiqueta, valor]) => (
+                  <Campo key={etiqueta} label={etiqueta}>
+                    <input type="text" readOnly tabIndex={-1} value={valor} style={{ background: "#f1f5f9", color: "#475569" }} />
+                  </Campo>
+                ))}
               <Campo label="PA Sistólica (mmHg)"><input type="number" name="pa_sistolica" value={dx.pa_sistolica} onChange={cambiarDx} /></Campo>
               <Campo label="PA Diastólica (mmHg)"><input type="number" name="pa_diastolica" value={dx.pa_diastolica} onChange={cambiarDx} /></Campo>
             </div>
@@ -621,7 +631,7 @@ export default function RenacedConsultasClinical() {
                   <Campo label="Total basal (U/día)"><input type="number" min="0" step="0.01" name="total_basal" value={dx.total_basal} onChange={cambiarDx} /></Campo>
                   <Campo label="Total bolo (U/día)"><input type="number" min="0" step="0.01" name="total_bolo" value={dx.total_bolo} onChange={cambiarDx} /></Campo>
                   <Campo label="Total diaria (U)"><input type="text" readOnly value={dx.total_basal !== "" || dx.total_bolo !== "" ? ((parseFloat(dx.total_basal) || 0) + (parseFloat(dx.total_bolo) || 0)).toFixed(2) : ""} style={{ background: "#f1f5f9", fontWeight: 600 }} /></Campo>
-                  <Campo label="Total por kilo (U/kg)"><input type="text" readOnly value={(dx.total_basal !== "" || dx.total_bolo !== "") && parseFloat(dx.peso) > 0 ? (((parseFloat(dx.total_basal) || 0) + (parseFloat(dx.total_bolo) || 0)) / parseFloat(dx.peso)).toFixed(2) : ""} placeholder={!(parseFloat(dx.peso) > 0) ? "Falta el peso" : ""} style={{ background: "#f1f5f9", fontWeight: 600 }} /></Campo>
+                  <Campo label="Total por kilo (U/kg)"><input type="text" readOnly value={(dx.total_basal !== "" || dx.total_bolo !== "") && parseFloat(dx.peso) > 0 ? (((parseFloat(dx.total_basal) || 0) + (parseFloat(dx.total_bolo) || 0)) / parseFloat(dx.peso)).toFixed(2) : ""} placeholder={!(parseFloat(dx.peso) > 0) ? "Sin peso al diagnóstico" : ""} style={{ background: "#f1f5f9", fontWeight: 600 }} /></Campo>
                   <Campo label="Dispositivo">
                     <select name="dispositivo_id" value={dx.dispositivo_id} onChange={cambiarDx}>
                       <option value="">— Seleccionar —</option>
@@ -744,7 +754,7 @@ export default function RenacedConsultasClinical() {
               {patList.map((pt, i) => (
                 <div key={i} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10, alignItems: "end", marginBottom: 10 }}>
                   <Campo label={i === 0 ? "Patología" : ""}><input list="pat-sugeridas" value={pt.nombre} onChange={(e) => cambiarPat(i, "nombre", e.target.value.toUpperCase())} placeholder="Escribe o elige" /></Campo>
-                  <Campo label={i === 0 ? "Fecha de diagnóstico" : ""}><input type="date" value={pt.fecha_dx} onChange={(e) => cambiarPat(i, "fecha_dx", e.target.value)} /></Campo>
+                  <Campo label={i === 0 ? "Año de diagnóstico (estimado)" : ""}><input type="text" inputMode="numeric" maxLength={4} placeholder="Ej. 2018" value={anioPat(pt)} onChange={(e) => cambiarPat(i, "anio", e.target.value.replace(/\D/g, ""))} /></Campo>
                   <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, paddingBottom: 9 }}><input type="checkbox" checked={!!pt.activa} onChange={(e) => cambiarPat(i, "activa", e.target.checked ? 1 : 0)} /> Activa</label>
                   <Campo label={i === 0 ? "Observaciones" : ""}><input value={pt.observaciones} onChange={(e) => cambiarPat(i, "observaciones", e.target.value)} /></Campo>
                   <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPatList((l) => l.filter((_, k) => k !== i))} title="Quitar"><FiX /></button>
