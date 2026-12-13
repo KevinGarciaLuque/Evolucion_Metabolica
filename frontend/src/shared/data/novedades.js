@@ -11,6 +11,15 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.39.1",
+    alcance: "mexico",
+    fecha: "2026-12-13",
+    titulo: "Indicadores junto al Dashboard",
+    cambios: [
+      "En el menú, Indicadores aparece ahora justo debajo del Dashboard",
+    ],
+  },
+  {
     version: "1.39.0",
     alcance: "mexico",
     fecha: "2026-12-13",
