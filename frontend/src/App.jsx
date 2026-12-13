@@ -7,6 +7,7 @@ import Landing from "./shared/pages/Landing";
 import Login   from "./shared/pages/Login";
 import PaginaWebPublica from "./shared/pages/PaginaWebPublica";
 import ActualizacionApp from "./shared/components/ActualizacionApp";
+import { ES_DOMINIO_RENACED_MX } from "./shared/utils/dominios";
 
 // Registro automático de módulos: cada modules/<area>/routes.jsx o
 // modules/<pais>/<sistema>/routes.jsx exporta su arreglo de <Route>.
@@ -27,7 +28,7 @@ function App() {
         <BrowserRouter>
           <Suspense fallback={<Cargando />}>
             <Routes>
-              <Route path="/" element={<Landing />} />
+              <Route path="/" element={ES_DOMINIO_RENACED_MX ? <Navigate to="/mexico/renaced" replace /> : <Landing />} />
               <Route path="/login" element={<Login />} />
               {rutasModulos}
               {/* Página web pública de un país: /mexico/renaced. Las rutas fijas de arriba tienen prioridad. */}

@@ -15,6 +15,12 @@
       ]
     }
   ],
+  "redirects": [
+    { "source": "/registro", "has": [{ "type": "host", "value": "renaced-diabetestipo1.mx" }], "destination": "/mexico/renaced", "permanent": false },
+    { "source": "/registro/:ruta*", "has": [{ "type": "host", "value": "renaced-diabetestipo1.mx" }], "destination": "/mexico/renaced", "permanent": false },
+    { "source": "/registro", "has": [{ "type": "host", "value": "www.renaced-diabetestipo1.mx" }], "destination": "/mexico/renaced", "permanent": false },
+    { "source": "/registro/:ruta*", "has": [{ "type": "host", "value": "www.renaced-diabetestipo1.mx" }], "destination": "/mexico/renaced", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
   ]

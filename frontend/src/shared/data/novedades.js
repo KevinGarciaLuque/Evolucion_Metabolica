@@ -11,6 +11,15 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.33.0",
+    alcance: "mexico",
+    fecha: "2026-12-12",
+    titulo: "RENACED México en su dominio de siempre",
+    cambios: [
+      "El sistema queda listo para usarse desde renaced-diabetestipo1.mx",
+    ],
+  },
+  {
     version: "1.32.3",
     alcance: "mexico",
     fecha: "2026-12-12",

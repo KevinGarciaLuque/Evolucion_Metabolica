@@ -16,6 +16,9 @@ const allowedOrigins = [
   process.env.FRONTEND_URL || "http://localhost:5173",
   "http://localhost:5174",
   "http://localhost:5175",
+  // Dominio propio de RENACED México (apunta al mismo frontend)
+  "https://renaced-diabetestipo1.mx",
+  "https://www.renaced-diabetestipo1.mx",
 ];
 app.use(cors({
   origin: (origin, cb) => cb(null, !origin || allowedOrigins.includes(origin)),
