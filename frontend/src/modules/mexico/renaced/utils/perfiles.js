@@ -26,3 +26,6 @@ export const ESTADOS_INEGI = [
 // Nombre a mostrar de un paciente: los perfiles de consulta no reciben nombre, solo el folio.
 export const nombrePaciente = (p) =>
   p?.nombre ? [p.nombre, p.ap_pat, p.ap_mat].filter(Boolean).join(" ") : `Paciente ${p?.folio_renaced ?? p?.id ?? ""}`.trim();
+
+// Los perfiles de consulta no modifican nada (el Super Admin que entra como ellos sí)
+export const esSoloLectura = (usuario) => esPerfilConsulta(usuario?.perfil_id) && !usuario?.super_admin;

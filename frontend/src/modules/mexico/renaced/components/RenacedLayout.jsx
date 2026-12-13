@@ -190,6 +190,7 @@ export default function RenacedLayout({ children }) {
         </div>
       </aside>
 
+      {soloLectura && <style>{".accion-escritura { display: none !important; }"}</style>}
       <main className={`layout-main${collapsed ? " layout-main--collapsed" : ""}`}>
         {children}
       </main>

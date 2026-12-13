@@ -10,11 +10,12 @@ import {
 } from "react-icons/fi";
 import SeccionAcordeon from "./SeccionAcordeon";
 import HistorialTratamiento from "./HistorialTratamiento";
+import SelectorMedico from "./SelectorMedico";
 import TratamientoNoInsulinico from "./TratamientoNoInsulinico";
 import ToxicomaniasCampos from "./ToxicomaniasCampos";
 import EventosAgudosCampos from "./EventosAgudosCampos";
 import { AGUDOS_INIT, armarEventos } from "../utils/eventosAgudos";
-import { escanearExamenPDF, createHojaConsulta, getConsultas, getToxicomanias, getMedicoActual } from "../api/renacedApi";
+import { escanearExamenPDF, createHojaConsulta, getConsultas, getToxicomanias, getMedicoActual, getMedicosConsulta } from "../api/renacedApi";
 
 const C = { violet: "#6366f1", green: "#22c55e", slate: "#64748b" };
 
@@ -102,10 +103,16 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
   const [ultima, setUltima] = useState(null);
   const [toxOriginal, setToxOriginal] = useState(INIT.tox);
   const [medico, setMedico] = useState(undefined); // undefined = cargando, null = usuario sin médico vinculado
+  const [medicos, setMedicos] = useState([]);
+  const [medicoElegido, setMedicoElegido] = useState(""); // vacío = el del usuario
+  const [confirmarMedico, setConfirmarMedico] = useState(false);
+  const medicoCurp = medicoElegido || medico?.curp || "";
+  const medicoAjeno = !!medicoElegido && medicoElegido !== medico?.curp;
 
   useEffect(() => {
     getConsultas(pacienteId).then((r) => setUltima(r.data?.[0] || null)).catch(() => {});
     cargarTox();
+    getMedicosConsulta(pacienteId).then((r) => setMedicos(r.data || [])).catch(() => {});
     getMedicoActual(pacienteId).then((r) => setMedico(r.data || null)).catch(() => setMedico(null));
   }, [pacienteId]);
 
@@ -210,14 +217,17 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
   const llenoEventos = Object.values(f.agudos).some(lleno);
   const totalConDatos = [llenoVisita, llenoLab, llenoTrat, llenoEval, llenoEstilo || llenoEdu, llenoTox, llenoEventos].filter(Boolean).length;
 
-  async function guardar() {
+  async function guardar(confirmado = false) {
     setError("");
     if (!fecha) return setError("La fecha de la consulta es obligatoria");
     if (!llenoVisita && totalConDatos === 0) return setError("Captura al menos una sección antes de guardar");
     if (!llenoEdu && lleno(f.edu.observaciones)) return setError("En Educación indica el tema de la sesión");
+    if (medicoAjeno && confirmado !== true) return setConfirmarMedico(true);
+    setConfirmarMedico(false);
     setGuardando(true);
     try {
       const payload = {
+        medico_curp: medicoCurp,
         fecha_consulta: fecha,
         visita: { ...f.visita, estatura: estCm > 0 ? (estCm / 100).toFixed(3) : "", imc, indice_cc: icc, ica },
         laboratorio: llenoLab ? {
@@ -242,7 +252,7 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
   }
 
   function nuevaConsulta() {
-    setF({ ...INIT, tox: toxOriginal }); setAbiertas({}); setOtraFechaLab(false); setResultado(null); setFecha(hoy()); setError("");
+    setF({ ...INIT, tox: toxOriginal }); setAbiertas({}); setOtraFechaLab(false); setResultado(null); setFecha(hoy()); setError(""); setMedicoElegido("");
     cargarTox();
     getConsultas(pacienteId).then((r) => setUltima(r.data?.[0] || null)).catch(() => {});
   }
@@ -293,19 +303,36 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
         <div style={{ flex: 1, minWidth: 160, fontSize: 12.5, color: C.slate }}>
           {ultima ? <>Última consulta: <strong>{String(ultima.fecha_consulta).slice(0, 10)}</strong>{imcAnterior ? ` · IMC ${imcAnterior}` : ""}</> : "Sin consultas previas"}
           <div>Abre una sección para capturar; las que queden vacías no se guardan.</div>
-          {medico === null ? (
-            <div style={{ color: "#b45309" }}>⚠ Tu usuario no está vinculado a un médico: la consulta se guardará sin médico. Pide al administrador que lo vincule.</div>
-          ) : medico ? (
-            <div>Médico de la consulta: <strong style={{ color: "#0f172a" }}>{medico.nombre}</strong></div>
-          ) : null}
+          {medico === null && !medicoElegido && (
+            <div style={{ color: "#b45309" }}>⚠ Tu usuario no está vinculado a un médico: elige uno o la consulta se guardará sin médico.</div>
+          )}
+          {medico !== undefined && (
+            <SelectorMedico medicos={medicos} propio={medico} valor={medicoCurp} onChange={setMedicoElegido} />
+          )}
         </div>
-        <button className="btn btn-primary" disabled={guardando} onClick={guardar} style={{ padding: "10px 24px", fontWeight: 700 }}>
+        <button className="btn btn-primary" disabled={guardando} onClick={() => guardar()} style={{ padding: "10px 24px", fontWeight: 700 }}>
           {guardando ? "Guardando…" : `Guardar consulta${totalConDatos ? ` (${totalConDatos})` : ""}`}
         </button>
       </div>
 
       {error && (
         <div className="card" style={{ borderLeft: "4px solid #ef4444", color: "#b91c1c", padding: "10px 14px", marginBottom: 12, fontSize: 14 }}>{error}</div>
+      )}
+
+      {confirmarMedico && (
+        <div className="modal-overlay" onClick={() => setConfirmarMedico(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h3>Consulta a nombre de otro médico</h3>
+            <p style={{ color: "#64748b", marginBottom: 16 }}>
+              Esta consulta quedará a nombre de <strong>{medicos.find((m) => m.curp === medicoElegido)?.nombre}</strong>
+              {medico ? " y no del tuyo" : ""}. ¿Continuar?
+            </p>
+            <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+              <button type="button" className="btn btn-outline" onClick={() => setConfirmarMedico(false)}>Cancelar</button>
+              <button type="button" className="btn btn-primary" onClick={() => guardar(true)}>Sí, guardar</button>
+            </div>
+          </div>
+        </div>
       )}
 
       {fichaPrimero && children}

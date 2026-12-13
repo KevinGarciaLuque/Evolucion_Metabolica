@@ -11,6 +11,18 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.38.0",
+    alcance: "mexico",
+    fecha: "2026-12-13",
+    titulo: "Elegir el médico de la consulta",
+    cambios: [
+      "Al capturar una consulta se puede elegir otro médico, con aviso y confirmación antes de guardar",
+      "El historial muestra quién capturó la consulta cuando no es el médico de la misma",
+      "Las cuentas de solo lectura ya no ven los botones para crear, editar, borrar o subir archivos",
+      "El cálculo de dosis de insulina ya no ofrece la opción Por equivalentes",
+    ],
+  },
+  {
     version: "1.37.1",
     alcance: "mexico",
     fecha: "2026-12-13",

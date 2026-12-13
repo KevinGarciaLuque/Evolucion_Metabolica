@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { nombrePaciente } from "../utils/perfiles";
+import { nombrePaciente, esSoloLectura } from "../utils/perfiles";
+import { useRenacedAuth } from "../context/RenacedAuthContext";
 import { hoyISO } from "../../../../shared/utils/zonaHoraria";
 import EncabezadoPaciente, { EnlaceEncabezado } from "../components/EncabezadoPaciente";
 import { useParams, Link } from "react-router-dom";
@@ -107,7 +108,9 @@ export default function RenacedConsultasClinical() {
   const { pacienteId } = useParams();
   const [paciente, setPaciente] = useState(null);
   const [cargando, setCargando] = useState(true);
-  const [vista, setVista] = useState("consulta"); // consulta | historial | documentos
+  const { usuario } = useRenacedAuth();
+  const soloLectura = esSoloLectura(usuario);
+  const [vista, setVista] = useState(soloLectura ? "historial" : "consulta"); // consulta | historial | documentos
   const [recargaDocs, setRecargaDocs] = useState(0);
   const [ab, setAb] = useState({});                  // secciones de la ficha abiertas
   const alternarAb = (k) => setAb((a) => ({ ...a, [k]: !a[k] }));
@@ -391,7 +394,7 @@ export default function RenacedConsultasClinical() {
 
       {/* ── Vista: consulta (hoja única) o historial ─────────────────────────── */}
       <div style={{ display: "flex", gap: 8, margin: "4px 0 18px", borderBottom: "2px solid #e2e8f0" }}>
-        {[["consulta", "Consulta"], ["historial", "Historial"], ["documentos", "Documentos"]].map(([id, label]) => (
+        {[["consulta", "Consulta"], ["historial", "Historial"], ["documentos", "Documentos"]].filter(([id]) => !soloLectura || id === "historial").map(([id, label]) => (
           <button key={id} type="button" onClick={() => setVista(id)} style={{
             padding: "8px 18px", border: "none", background: "none", cursor: "pointer", fontSize: 14,
             fontWeight: vista === id ? 700 : 500, color: vista === id ? "#6366f1" : "#64748b",
@@ -611,7 +614,7 @@ export default function RenacedConsultasClinical() {
                   <Campo label="Cálculo de dosis">
                     <select name="calculo_dosis_id" value={dx.calculo_dosis_id} onChange={cambiarDx}>
                       <option value="">— Seleccionar —</option>
-                      {[["1","Conteo CHOs+factor"],["2","Por equivalentes"],["3","Dosis fijas"],["4","Glucosa preprandial"],["5","Por intuición"],["6","Otro"]].map(([v,l]) => <option key={v} value={v}>{l}</option>)}
+                      {[["1","Conteo CHOs+factor"],["2","Por equivalentes"],["3","Dosis fijas"],["4","Glucosa preprandial"],["5","Por intuición"],["6","Otro"]].filter(([v]) => v !== "2" || String(dx.calculo_dosis_id) === "2" /* ya no se ofrece; solo se muestra si ya estaba registrado */).map(([v,l]) => <option key={v} value={v}>{l}</option>)}
                     </select>
                   </Campo>
                   <Campo label="Dosis prescrita (U/día)"><input type="number" step="0.01" name="dosis_prescrita" value={dx.dosis_prescrita} onChange={cambiarDx} /></Campo>

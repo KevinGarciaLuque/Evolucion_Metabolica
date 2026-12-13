@@ -85,7 +85,7 @@ export default function RenacedPacientesList() {
             Registro Nacional de Diabetes — {usuario?.tenant_nombre} <FlagIcon codigo={usuario?.tenant} size={13} />
           </p>
         </div>
-        <Link to="/renaced/pacientes/nuevo" className="btn btn-primary" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        <Link to="/renaced/pacientes/nuevo" className="accion-escritura btn btn-primary" style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <HiOutlineUserPlus size={16} /> Nuevo Paciente
         </Link>
       </div>
@@ -219,7 +219,7 @@ export default function RenacedPacientesList() {
                     <td>
                       <div className="acciones">
                         <button className="btn btn-sm btn-outline" onClick={() => navigate(`/renaced/pacientes/${p.id}`)}>Ver</button>
-                        <button className="btn btn-sm btn-outline" onClick={() => navigate(`/renaced/pacientes/${p.id}/editar`)}>Editar</button>
+                        <button className="accion-escritura btn btn-sm btn-outline" onClick={() => navigate(`/renaced/pacientes/${p.id}/editar`)}>Editar</button>
                       </div>
                     </td>
                   </tr>

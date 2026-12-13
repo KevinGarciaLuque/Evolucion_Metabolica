@@ -1,4 +1,6 @@
 import HistorialTratamiento from "../components/HistorialTratamiento";
+import { useRenacedAuth } from "../context/RenacedAuthContext";
+import { esSoloLectura } from "../utils/perfiles";
 import { textoConsumo } from "../utils/consumo";
 import { PREGUNTAS, detalleEvento, textoRespuesta } from "../utils/eventosAgudos";
 import { LAB_CAMPOS } from "../components/HojaConsulta";
@@ -157,6 +159,7 @@ export default function RenacedPacienteDetalle() {
   const [patologia, setPatologia]   = useState([]);
   const [ago, setAgo]               = useState(null);
   const [eventos, setEventos]       = useState([]);
+  const { usuario: usuarioActual } = useRenacedAuth();
   const [cuestionarios, setCuestionarios] = useState([]);
   const [estiloVida, setEstiloVida] = useState([]);
   const [toxicoList, setToxicoList] = useState([]);
@@ -517,7 +520,7 @@ export default function RenacedPacienteDetalle() {
         curp={p.curp}
         acciones={<>
           <EnlaceEncabezado to="/renaced/pacientes"><FiArrowLeft size={15} /> Volver a pacientes</EnlaceEncabezado>
-          <BotonEncabezado onClick={() => setModalConsent(true)}><FiFileText size={15} /> Consentimientos</BotonEncabezado>
+          <span className="accion-escritura"><BotonEncabezado onClick={() => setModalConsent(true)}><FiFileText size={15} /> Consentimientos</BotonEncabezado></span>
           <EnlaceEncabezado to={`/renaced/pacientes/${id}/editar`} variante="primario"><FiEdit2 size={15} /> Editar</EnlaceEncabezado>
         </>}
       />
@@ -619,7 +622,7 @@ export default function RenacedPacienteDetalle() {
           {!dxCargando && !dx && (
             <div className="card" style={{ textAlign: "center", padding: "40px 0", color: "#94a3b8" }}>
               <p style={{ fontSize: 15, margin: "0 0 16px" }}>Sin datos de diagnóstico clínico registrados</p>
-              <button className="btn btn-primary" onClick={() => navigate(`/renaced/consultas/${id}`)}>
+              <button className="accion-escritura btn btn-primary" onClick={() => navigate(`/renaced/consultas/${id}`)}>
                 Registrar diagnóstico en Consultas
               </button>
             </div>
@@ -720,7 +723,7 @@ export default function RenacedPacienteDetalle() {
       {tab === "Consultas" && (
         <div>
           <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
-            <button className="btn btn-primary btn-sm" onClick={() => navigate(`/renaced/consultas/${id}`)}>
+            <button className="accion-escritura btn btn-primary btn-sm" onClick={() => navigate(`/renaced/consultas/${id}`)}>
               + Nueva Consulta
             </button>
           </div>
@@ -739,7 +742,7 @@ export default function RenacedPacienteDetalle() {
               {labsSoportados.map((l) => <option key={l.clave} value={l.clave}>{l.nombre}</option>)}
             </select>
             <span className="ai-btn-wrapper">
-              <label className="btn btn-secondary btn-sm" style={{ cursor: escaneoLab.cargando ? "wait" : "pointer", opacity: escaneoLab.cargando ? 0.6 : 1, display: "inline-flex", alignItems: "center", gap: 7 }}>
+              <label className="accion-escritura btn btn-secondary btn-sm" style={{ cursor: escaneoLab.cargando ? "wait" : "pointer", opacity: escaneoLab.cargando ? 0.6 : 1, display: "inline-flex", alignItems: "center", gap: 7 }}>
                 <LuScanText size={16} style={{ color: "#7c3aed", flexShrink: 0 }} />
                 {escaneoLab.cargando ? "Leyendo examen…" : "Subir examen (PDF)"}
                 <input type="file" accept="application/pdf" hidden disabled={escaneoLab.cargando} onChange={escanearLab} />
@@ -811,10 +814,10 @@ export default function RenacedPacienteDetalle() {
         <div style={{ display: "grid", gap: 16 }}>
           <div className="card" style={{ marginBottom: 16 }}>
             <h3 style={{ margin: "0 0 12px", fontSize: "0.9rem", color: "#6366f1" }}>Historial de tratamientos</h3>
-            <HistorialTratamiento key={id} pacienteId={id} onCambio={() => getTratamiento(id).then((r) => setTratamiento(r.data))} />
+            <HistorialTratamiento key={id} editable={!esSoloLectura(usuarioActual)} pacienteId={id} onCambio={() => getTratamiento(id).then((r) => setTratamiento(r.data))} />
           </div>
           <div style={{ display: "flex", justifyContent: "flex-end" }}>
-            <button className="btn btn-primary btn-sm" onClick={() => setModalTratamiento(true)}>
+            <button className="accion-escritura btn btn-primary btn-sm" onClick={() => setModalTratamiento(true)}>
               + Nuevo Tratamiento
             </button>
           </div>
@@ -885,7 +888,7 @@ export default function RenacedPacienteDetalle() {
           <div className="card" style={{ margin: 0 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
               <h3 style={{ margin: 0, fontSize: "0.9rem", color: "#6366f1" }}>Otros Tratamientos</h3>
-              <button className="btn btn-primary btn-sm" onClick={abrirOtxNuevo}>+ Nuevo</button>
+              <button className="accion-escritura btn btn-primary btn-sm" onClick={abrirOtxNuevo}>+ Nuevo</button>
             </div>
             <div className="table-wrapper">
               <table className="tabla">
@@ -901,8 +904,8 @@ export default function RenacedPacienteDetalle() {
                       <td>{o.fecha_fin || "—"}</td>
                       <td><span style={{ color: o.activo ? "#22c55e" : "#94a3b8", fontWeight: 600 }}>{o.activo ? "Sí" : "No"}</span></td>
                       <td style={{ whiteSpace: "nowrap" }}>
-                        <button className="btn-link" onClick={() => abrirOtxEdit(o)} style={btnEditar}>Editar</button>
-                        <button className="btn-link" onClick={() => eliminarOtx(o)} style={btnEliminar}>Eliminar</button>
+                        <button className="accion-escritura btn-link" onClick={() => abrirOtxEdit(o)} style={btnEditar}>Editar</button>
+                        <button className="accion-escritura btn-link" onClick={() => eliminarOtx(o)} style={btnEliminar}>Eliminar</button>
                       </td>
                     </tr>
                   ))}
@@ -917,7 +920,7 @@ export default function RenacedPacienteDetalle() {
           <div className="card" style={{ margin: 0 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
               <h3 style={{ margin: 0, fontSize: "0.9rem", color: "#6366f1" }}>Ajustes de Dosis de Insulina</h3>
-              <button className="btn btn-primary btn-sm" onClick={abrirAjusteNuevo}>+ Nuevo</button>
+              <button className="accion-escritura btn btn-primary btn-sm" onClick={abrirAjusteNuevo}>+ Nuevo</button>
             </div>
             <div className="table-wrapper">
               <table className="tabla">
@@ -936,8 +939,8 @@ export default function RenacedPacienteDetalle() {
                       <td>{a.dosis_total_dia ?? "—"}</td>
                       <td>{a.dosis_total_kg_dia ?? "—"}</td>
                       <td style={{ whiteSpace: "nowrap" }}>
-                        <button className="btn-link" onClick={() => abrirAjusteEdit(a)} style={btnEditar}>Editar</button>
-                        <button className="btn-link" onClick={() => eliminarAjuste(a)} style={btnEliminar}>Eliminar</button>
+                        <button className="accion-escritura btn-link" onClick={() => abrirAjusteEdit(a)} style={btnEditar}>Editar</button>
+                        <button className="accion-escritura btn-link" onClick={() => eliminarAjuste(a)} style={btnEliminar}>Eliminar</button>
                       </td>
                     </tr>
                   ))}
@@ -955,7 +958,7 @@ export default function RenacedPacienteDetalle() {
       {tab === "Evaluación" && (
         <div>
           <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
-            <button className="btn btn-primary btn-sm" onClick={() => setModalEvaluacion(true)}>
+            <button className="accion-escritura btn btn-primary btn-sm" onClick={() => setModalEvaluacion(true)}>
               + Nueva Evaluación
             </button>
           </div>
@@ -1001,7 +1004,7 @@ export default function RenacedPacienteDetalle() {
           <div className="card" style={{ marginTop: 16 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
               <h3 style={{ margin: 0, fontSize: "0.9rem", color: "#6366f1" }}>Evaluaciones Complementarias (Oftalmología y Pies)</h3>
-              <button className="btn btn-primary btn-sm" onClick={abrirCompNuevo}>+ Nueva</button>
+              <button className="accion-escritura btn btn-primary btn-sm" onClick={abrirCompNuevo}>+ Nueva</button>
             </div>
             <div className="table-wrapper">
               <table className="tabla">
@@ -1028,8 +1031,8 @@ export default function RenacedPacienteDetalle() {
                         <td>{par(c.ulceracion_aguda_d, c.ulceracion_aguda_i)}</td>
                         <td>{par(c.monofilamento_d, c.monofilamento_i)}</td>
                         <td style={{ whiteSpace: "nowrap" }}>
-                          <button className="btn-link" onClick={() => abrirCompEdit(c)} style={btnEditar}>Editar</button>
-                          <button className="btn-link" onClick={() => eliminarComp(c)} style={btnEliminar}>Eliminar</button>
+                          <button className="accion-escritura btn-link" onClick={() => abrirCompEdit(c)} style={btnEditar}>Editar</button>
+                          <button className="accion-escritura btn-link" onClick={() => eliminarComp(c)} style={btnEliminar}>Eliminar</button>
                         </td>
                       </tr>
                     );
@@ -1053,7 +1056,7 @@ export default function RenacedPacienteDetalle() {
               <button className="btn btn-secondary btn-sm" onClick={() => navigate(`/renaced/escanear-pdf?paciente=${id}`)}>
                 📄 Importar reporte
               </button>
-              <button className="btn btn-primary btn-sm" onClick={abrirMonNuevo}>+ Nuevo</button>
+              <button className="accion-escritura btn btn-primary btn-sm" onClick={abrirMonNuevo}>+ Nuevo</button>
             </div>
           </div>
           <div className="table-wrapper">
@@ -1085,8 +1088,8 @@ export default function RenacedPacienteDetalle() {
                     <td>{m.per_70_3m ?? m.per_70_2s ?? "—"}</td>
                     <td>{m.cohef_var_3m ?? m.cohef_var_2s ?? "—"}</td>
                     <td style={{ whiteSpace: "nowrap" }}>
-                      <button className="btn-link" onClick={() => abrirMonEdit(m)} style={btnEditar}>Editar</button>
-                      <button className="btn-link" onClick={() => eliminarMon(m)} style={btnEliminar}>Eliminar</button>
+                      <button className="accion-escritura btn-link" onClick={() => abrirMonEdit(m)} style={btnEditar}>Editar</button>
+                      <button className="accion-escritura btn-link" onClick={() => eliminarMon(m)} style={btnEliminar}>Eliminar</button>
                     </td>
                   </tr>
                 ))}
@@ -1159,7 +1162,7 @@ export default function RenacedPacienteDetalle() {
                               Ver PDF
                             </a>
                           )}
-                          <button className="btn-link" onClick={() => eliminarEscaneo(e)} style={btnEliminar}>Eliminar</button>
+                          <button className="accion-escritura btn-link" onClick={() => eliminarEscaneo(e)} style={btnEliminar}>Eliminar</button>
                         </td>
                       </tr>
                       {abierto && (
@@ -1209,7 +1212,7 @@ export default function RenacedPacienteDetalle() {
       {tab === "Educación" && (
         <div>
           <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
-            <button className="btn btn-primary btn-sm" onClick={() => setModalEducacion(true)}>
+            <button className="accion-escritura btn btn-primary btn-sm" onClick={() => setModalEducacion(true)}>
               + Nueva Sesión
             </button>
           </div>
@@ -1783,7 +1786,7 @@ export default function RenacedPacienteDetalle() {
           {!comorb ? (
             <div className="card" style={{ textAlign:"center", padding:"40px 0", color:"#94a3b8" }}>
               <p style={{ margin:"0 0 16px" }}>Sin comorbilidades registradas</p>
-              <button className="btn btn-primary" onClick={()=>navigate(`/renaced/consultas/${id}`)}>Registrar en Consultas</button>
+              <button className="accion-escritura btn btn-primary" onClick={()=>navigate(`/renaced/consultas/${id}`)}>Registrar en Consultas</button>
             </div>
           ) : (
             <div className="card">
@@ -1806,7 +1809,7 @@ export default function RenacedPacienteDetalle() {
           {!patologia || patologia.length === 0 ? (
             <div className="card" style={{ textAlign:"center", padding:"40px 0", color:"#94a3b8" }}>
               <p style={{ margin:"0 0 16px" }}>Sin patologías registradas</p>
-              <button className="btn btn-primary" onClick={()=>navigate(`/renaced/consultas/${id}`)}>Registrar en Consultas</button>
+              <button className="accion-escritura btn btn-primary" onClick={()=>navigate(`/renaced/consultas/${id}`)}>Registrar en Consultas</button>
             </div>
           ) : (
             <div className="card">
@@ -1826,7 +1829,7 @@ export default function RenacedPacienteDetalle() {
           {!ago ? (
             <div className="card" style={{ textAlign:"center", padding:"40px 0", color:"#94a3b8" }}>
               <p style={{ margin:"0 0 16px" }}>Sin antecedentes G.O. registrados</p>
-              <button className="btn btn-primary" onClick={()=>navigate(`/renaced/consultas/${id}`)}>Registrar en Consultas</button>
+              <button className="accion-escritura btn btn-primary" onClick={()=>navigate(`/renaced/consultas/${id}`)}>Registrar en Consultas</button>
             </div>
           ) : (
             <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:16 }}>
@@ -1875,7 +1878,7 @@ export default function RenacedPacienteDetalle() {
           {eventos.length === 0 ? (
             <div className="card" style={{ textAlign:"center", padding:"40px 0", color:"#94a3b8" }}>
               <p style={{ margin:"0 0 16px" }}>Sin eventos registrados</p>
-              <button className="btn btn-primary" onClick={()=>navigate(`/renaced/consultas/${id}`)}>Registrar en Consultas</button>
+              <button className="accion-escritura btn btn-primary" onClick={()=>navigate(`/renaced/consultas/${id}`)}>Registrar en Consultas</button>
             </div>
           ) : eventos.map(ev=>(
             <div key={ev.id} className="card" style={{ marginBottom:12 }}>
@@ -1900,7 +1903,7 @@ export default function RenacedPacienteDetalle() {
           {estiloVida.length === 0 ? (
             <div className="card" style={{ textAlign:"center", padding:"40px 0", color:"#94a3b8" }}>
               <p style={{ margin:"0 0 16px" }}>Sin registros de estilo de vida</p>
-              <button className="btn btn-primary" onClick={()=>navigate(`/renaced/consultas/${id}`)}>Registrar en Consultas</button>
+              <button className="accion-escritura btn btn-primary" onClick={()=>navigate(`/renaced/consultas/${id}`)}>Registrar en Consultas</button>
             </div>
           ) : (
             <div className="card">
@@ -1930,7 +1933,7 @@ export default function RenacedPacienteDetalle() {
           {toxicoList.length === 0 ? (
             <div className="card" style={{ textAlign:"center", padding:"40px 0", color:"#94a3b8" }}>
               <p style={{ margin:"0 0 16px" }}>Sin registros de toxicomanías</p>
-              <button className="btn btn-primary" onClick={()=>navigate(`/renaced/consultas/${id}`)}>Registrar en Consultas</button>
+              <button className="accion-escritura btn btn-primary" onClick={()=>navigate(`/renaced/consultas/${id}`)}>Registrar en Consultas</button>
             </div>
           ) : (
             <div className="card">
@@ -1959,7 +1962,7 @@ export default function RenacedPacienteDetalle() {
           {reclList.length === 0 ? (
             <div className="card" style={{ textAlign:"center", padding:"40px 0", color:"#94a3b8" }}>
               <p style={{ margin:"0 0 16px" }}>Sin reclasificaciones registradas</p>
-              <button className="btn btn-primary" onClick={()=>navigate(`/renaced/consultas/${id}`)}>Registrar en Consultas</button>
+              <button className="accion-escritura btn btn-primary" onClick={()=>navigate(`/renaced/consultas/${id}`)}>Registrar en Consultas</button>
             </div>
           ) : reclList.map(r=>(
             <div key={r.id} className="card" style={{ marginBottom:12 }}>
@@ -1987,7 +1990,7 @@ export default function RenacedPacienteDetalle() {
           {embList.length === 0 ? (
             <div className="card" style={{ textAlign:"center", padding:"40px 0", color:"#94a3b8" }}>
               <p style={{ margin:"0 0 16px" }}>Sin embarazos registrados</p>
-              <button className="btn btn-primary" onClick={()=>navigate(`/renaced/consultas/${id}`)}>Registrar en Consultas</button>
+              <button className="accion-escritura btn btn-primary" onClick={()=>navigate(`/renaced/consultas/${id}`)}>Registrar en Consultas</button>
             </div>
           ) : embList.map(r=>(
             <div key={r.id} className="card" style={{ marginBottom:12 }}>

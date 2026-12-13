@@ -16,8 +16,10 @@ export const SIN_FECHA = "sin_fecha";
  */
 export async function armarHistorial(db, pacienteId) {
   const [consultas] = await db.query(
-    `SELECT c.*, m.nombre AS medico_nombre, m.ap_pat AS medico_ap_pat
+    `SELECT c.*, m.nombre AS medico_nombre, m.ap_pat AS medico_ap_pat,
+            IF(u.recurso_humano_curp <=> c.medico_curp, NULL, COALESCE(u.nombre_completo, u.username)) AS capturada_por
      FROM consulta c LEFT JOIN medico m ON m.curp = c.medico_curp
+     LEFT JOIN usuario u ON u.id = c.usuario_id
      WHERE c.paciente_id = ?`, [pacienteId]
   );
   const [labs] = await db.query("SELECT * FROM laboratorio WHERE paciente_id = ?", [pacienteId]);

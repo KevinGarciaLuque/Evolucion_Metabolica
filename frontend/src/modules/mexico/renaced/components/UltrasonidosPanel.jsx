@@ -66,7 +66,7 @@ export default function UltrasonidosPanel({ pacienteId }) {
       <AnalizandoOverlay visible={escaneo.cargando} preset={ANALISIS_ULTRASONIDO} subtitulo="Lectura automática · Ultrasonido" etiqueta="Análisis de ultrasonido" />
       <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
         {escaneo.error && <span style={{ color: "#b91c1c", fontSize: 13 }}>{escaneo.error}</span>}
-        <label className="btn btn-primary btn-sm" style={{ cursor: escaneo.cargando ? "wait" : "pointer", opacity: escaneo.cargando ? 0.6 : 1 }}>
+        <label className="accion-escritura btn btn-primary btn-sm" style={{ cursor: escaneo.cargando ? "wait" : "pointer", opacity: escaneo.cargando ? 0.6 : 1 }}>
           {escaneo.cargando ? "Leyendo estudio…" : "🩻 Subir ultrasonido (PDF)"}
           <input type="file" accept="application/pdf" hidden disabled={escaneo.cargando} onChange={escanear} />
         </label>
@@ -85,7 +85,7 @@ export default function UltrasonidosPanel({ pacienteId }) {
               <div>
                 <button style={btnLink} onClick={() => setAbierto(abierto === u.id ? null : u.id)}>{abierto === u.id ? "Ocultar" : "Ver informe"}</button>
                 {u.archivo_pdf && <a href={`${API_ARCHIVOS}/uploads/renaced_ultrasonidos/${u.archivo_pdf}`} target="_blank" rel="noopener noreferrer" style={{ ...btnLink, textDecoration: "none" }}>Ver PDF</a>}
-                <button style={{ ...btnLink, color: "#dc2626" }} onClick={() => eliminar(u)}>Eliminar</button>
+                <button className="accion-escritura" style={{ ...btnLink, color: "#dc2626" }} onClick={() => eliminar(u)}>Eliminar</button>
               </div>
             </div>
             {u.conclusion && <div style={{ marginTop: 6, fontSize: 13.5, whiteSpace: "pre-line" }}><strong>Conclusión: </strong>{u.conclusion}</div>}

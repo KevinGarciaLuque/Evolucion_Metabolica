@@ -57,6 +57,10 @@ export const createHojaConsulta = async (req, res) => {
   try {
     await asegurarEsquema(req.db, req.usuario?.db_name || "mx");
     const medico = await medicoDelUsuario(req.db, req.usuario?.id);
+    if (req.body?.medico_curp) {
+      const [[existe]] = await req.db.query("SELECT curp FROM medico WHERE curp = ?", [req.body.medico_curp]);
+      if (!existe) return res.status(400).json({ error: "El médico elegido no existe" });
+    }
     conn = await req.db.getConnection();
     await conn.beginTransaction();
     const r = await guardarHojaConsulta(conn, {
@@ -98,6 +102,27 @@ async function medicoDelUsuario(db, usuarioId) {
   );
   return m || null;
 }
+
+// Todos los médicos, marcando los de la clínica del paciente (salen primero en el selector).
+export const getMedicosConsulta = async (req, res) => {
+  try {
+    const [rows] = await req.db.query(
+      `SELECT m.curp, CONCAT_WS(' ', m.nombre, m.ap_pat, m.ap_mat) AS nombre, m.especialidad, us.nombre AS clinica,
+              (m.unidad_servicio_id <=> p.unidad_servicio_id
+               OR EXISTS (SELECT 1 FROM usuario u WHERE u.recurso_humano_curp = m.curp AND u.unidad_servicio_id = p.unidad_servicio_id)
+              ) AS de_la_clinica
+         FROM medico m
+         JOIN paciente p ON p.id = ?
+         LEFT JOIN unidad_servicio_salud us ON us.id = m.unidad_servicio_id
+        ORDER BY m.nombre, m.ap_pat, m.ap_mat`,
+      [req.params.paciente_id]
+    );
+    res.json(rows.map((m) => ({ ...m, de_la_clinica: !!m.de_la_clinica })));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Error al obtener los médicos" });
+  }
+};
 
 // Para mostrar en la hoja quién quedará registrado como médico de la consulta.
 export const getMedicoActual = async (req, res) => {
