@@ -11,6 +11,18 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.39.0",
+    alcance: "mexico",
+    fecha: "2026-12-13",
+    titulo: "Nueva pantalla de Indicadores",
+    cambios: [
+      "Pacientes por tipo de diabetes (tipo 1, LADA, MODY, pancreatectomía y demás) y su control de HbA1c",
+      "Tiempo en rango, tratamiento y tecnología, complicaciones, eventos agudos y seguimiento pendiente",
+      "Al tocar cualquier número se ve la lista de pacientes y se puede descargar en Excel",
+      "Filtros por periodo, tipo, clínica, edad, sexo y estatus",
+    ],
+  },
+  {
     version: "1.38.0",
     alcance: "mexico",
     fecha: "2026-12-13",

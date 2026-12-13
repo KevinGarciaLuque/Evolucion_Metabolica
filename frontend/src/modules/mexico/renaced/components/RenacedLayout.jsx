@@ -9,7 +9,7 @@ import {
   HiOutlineSquares2X2, HiOutlineUsers, HiOutlineDocumentArrowDown,
   HiChevronLeft, HiChevronRight, HiOutlineUserGroup,
   HiOutlineClipboardDocumentList, HiOutlineDocumentArrowUp, HiOutlineMapPin,
-  HiOutlineBuildingOffice2, HiOutlineDocumentMagnifyingGlass, HiOutlineGlobeAmericas,
+  HiOutlineBuildingOffice2, HiOutlineDocumentMagnifyingGlass, HiOutlineGlobeAmericas, HiOutlineChartBar,
 } from "react-icons/hi2";
 import FlagIcon from "../../../../shared/components/FlagIcon";
 import TopbarAvisos from "../../../../shared/components/TopbarAvisos";
@@ -23,6 +23,7 @@ const MENU_BASE = [
   { to: "/renaced/pacientes",  clave: "pacientes", icon: HiOutlineUsers,                  label: "Pacientes" },
   { to: "/renaced/consultas",  clave: "consultas", icon: HiOutlineClipboardDocumentList,  label: "Consultas" },
   { to: "/renaced/escanear-pdf", clave: "escanear", icon: HiOutlineDocumentMagnifyingGlass, label: "Importar MCG" },
+  { to: "/renaced/indicadores", clave: "reportes", icon: HiOutlineChartBar,           label: "Indicadores" },
   { to: "/renaced/reportes",   clave: "reportes",  icon: HiOutlineDocumentArrowDown,      label: "Reportes"  },
   { to: "/renaced/mapa",       clave: "mapa",      icon: HiOutlineMapPin,                 label: "Mapa"      },
 ];

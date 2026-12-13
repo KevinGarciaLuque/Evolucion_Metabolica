@@ -98,6 +98,9 @@ export const createEducacion   = (pacId, data) => api.post(`${BASE}/pacientes/${
 
 // ── Dashboard ─────────────────────────────────────────────────────────────────
 export const getDashboardResumen = (params) => api.get(`${BASE}/dashboard/resumen`, { params });
+export const getIndicadores = (params) => api.get(`${BASE}/indicadores`, { params });
+export const getPacientesIndicador = (params) => api.get(`${BASE}/indicadores/pacientes`, { params });
+export const descargarIndicador = (params) => api.get(`${BASE}/indicadores/excel`, { params, responseType: "blob" });
 
 // ── Mapa ──────────────────────────────────────────────────────────────────────
 export const getMapaPacientes = () => api.get(`${BASE}/mapa`);
