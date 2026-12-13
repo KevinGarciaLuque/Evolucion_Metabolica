@@ -1,3 +1,5 @@
+import { temasDe } from "../utils/temasEducacion";
+import { TemasEducacion, SelectorEducador } from "../components/CamposEducacion";
 import HistorialTratamiento from "../components/HistorialTratamiento";
 import DetalleEscaneo from "../components/DetalleEscaneo";
 import { useRenacedAuth } from "../context/RenacedAuthContext";
@@ -31,7 +33,7 @@ import {
   createEvaluacionComplementaria, updateEvaluacionComplementaria, deleteEvaluacionComplementaria,
   getMonitoreo, createMonitoreo, updateMonitoreo, deleteMonitoreo,
   getEscaneos, deleteEscaneo,
-  getEducacion, createEducacion,
+  getEducacion, createEducacion, getMedicosConsulta,
   getCatalogosEvaluacion,
   getComorbilidad,
   getPatologia,
@@ -187,7 +189,8 @@ export default function RenacedPacienteDetalle() {
   const [labElegido, setLabElegido]           = useState("");     // "" = detectar automáticamente
   const [formTratamiento, setFormTratamiento] = useState({ fecha_inicio: "", terapia_id: "", esquema_insulina_id: "", dispositivo_id: "", insulina_id: "", dosis_unidades: "", antidiabetico_id: "", dosis_mg: "", frecuencia: "" });
   const [formEvaluacion, setFormEvaluacion] = useState({ fecha_evaluacion: "", retinopatia_id: "", edema_macular: "", nefropatia_id: "", neuropatia_id: "", pie_diabetico_id: "", enf_cardiovascular_id: "", observaciones: "" });
-  const [formEducacion, setFormEducacion]   = useState({ fecha: "", tema: "", modalidad: "", duracion_min: "", educador: "", observaciones: "" });
+  const [formEducacion, setFormEducacion]   = useState({ fecha: "", temas: [], otro_tema: "", modalidad: "", duracion_min: "", educador: "", observaciones: "" });
+  const [medicosEdu, setMedicosEdu] = useState([]);
   const [guardando, setGuardando]           = useState(false);
 
   // ── Tablas nuevas: otros tratamientos, ajustes de dosis, complementarias, monitoreo ──
@@ -332,11 +335,14 @@ export default function RenacedPacienteDetalle() {
     e.preventDefault();
     setGuardando(true);
     try {
-      await createEducacion(id, formEducacion);
+      const { temas, otro_tema, ...sesion } = formEducacion;
+      const lista = temasDe(temas, otro_tema);
+      if (!lista.length) return alert("Marca o escribe al menos un tema");
+      for (const tema of lista) await createEducacion(id, { ...sesion, tema });
       const r = await getEducacion(id);
       setEducacion(r.data);
       setModalEducacion(false);
-      setFormEducacion({ fecha: "", tema: "", modalidad: "", duracion_min: "", educador: "", observaciones: "" });
+      setFormEducacion({ fecha: "", temas: [], otro_tema: "", modalidad: "", duracion_min: "", educador: "", observaciones: "" });
     } finally { setGuardando(false); }
   }
 
@@ -1195,7 +1201,7 @@ export default function RenacedPacienteDetalle() {
       {tab === "Educación" && (
         <div>
           <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
-            <button className="accion-escritura btn btn-primary btn-sm" onClick={() => setModalEducacion(true)}>
+            <button className="accion-escritura btn btn-primary btn-sm" onClick={() => { setModalEducacion(true); getMedicosConsulta(id).then((r) => setMedicosEdu(r.data || [])).catch(() => {}); }}>
               + Nueva Sesión
             </button>
           </div>
@@ -1487,7 +1493,7 @@ export default function RenacedPacienteDetalle() {
       {/* ── Modal nueva sesión de educación ─────────────────────────────────── */}
       {modalEducacion && (
         <div style={{ position: "fixed", inset: 0, zIndex: 9999, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-          <div style={{ background: "#fff", borderRadius: 14, padding: 28, maxWidth: 480, width: "100%", boxShadow: "0 24px 64px rgba(0,0,0,0.25)" }}>
+          <div style={{ background: "#fff", borderRadius: 14, padding: 28, maxWidth: 760, width: "100%", maxHeight: "92vh", overflowY: "auto", boxShadow: "0 24px 64px rgba(0,0,0,0.25)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
               <h3 style={{ margin: 0 }}>Nueva Sesión de Educación</h3>
               <button onClick={() => setModalEducacion(false)} style={{ background: "none", border: "none", fontSize: 20, cursor: "pointer", color: "#94a3b8" }}>✕</button>
@@ -1505,10 +1511,8 @@ export default function RenacedPacienteDetalle() {
                     onChange={(e) => setFormEducacion((f) => ({ ...f, duracion_min: e.target.value }))} />
                 </div>
                 <div className="form-group" style={{ gridColumn: "1/-1" }}>
-                  <label style={{ fontSize: 12 }}>Tema</label>
-                  <input type="text" value={formEducacion.tema}
-                    onChange={(e) => setFormEducacion((f) => ({ ...f, tema: e.target.value }))} required
-                    placeholder="Ej. Conteo de carbohidratos, ajuste de dosis…" />
+                  <TemasEducacion temas={formEducacion.temas} otro={formEducacion.otro_tema}
+                    onChange={({ temas, otro }) => setFormEducacion((f) => ({ ...f, temas, otro_tema: otro }))} />
                 </div>
                 <div className="form-group">
                   <label style={{ fontSize: 12 }}>Modalidad</label>
@@ -1523,8 +1527,8 @@ export default function RenacedPacienteDetalle() {
                 </div>
                 <div className="form-group">
                   <label style={{ fontSize: 12 }}>Educador</label>
-                  <input type="text" value={formEducacion.educador}
-                    onChange={(e) => setFormEducacion((f) => ({ ...f, educador: e.target.value }))} />
+                  <SelectorEducador medicos={medicosEdu} valor={formEducacion.educador}
+                    onChange={(v) => setFormEducacion((f) => ({ ...f, educador: v }))} />
                 </div>
                 <div className="form-group" style={{ gridColumn: "1/-1" }}>
                   <label style={{ fontSize: 12 }}>Observaciones</label>

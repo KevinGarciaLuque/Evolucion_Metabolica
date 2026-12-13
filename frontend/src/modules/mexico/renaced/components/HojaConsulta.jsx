@@ -1,3 +1,5 @@
+import { temasDe } from "../utils/temasEducacion";
+import { TemasEducacion, SelectorEducador } from "./CamposEducacion";
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from "react";
 import { LuScanText } from "react-icons/lu";
 import { llenarVacios, resumen } from "../utils/historiaClinica";
@@ -58,8 +60,8 @@ const INIT = {
   lab: { fecha_muestra: "", ...Object.fromEntries(LAB_CAMPOS.map(([, n]) => [n, ""])), observaciones: "" },
   trat: { fecha_inicio: "", terapia_id: "", esquema_insulina_id: "", dispositivo_id: "", microinfusora_id: "", sub_microinfusora_id: "", monit_glucosa_id: "", sub_monit_glucosa_id: "", parametros: {}, total_basal: "", total_bolo: "", insulinas: [{ insulina_id: "", dosis_unidades: "", frecuencia: "" }], orales: [], otros: [] },
   evalu: { retinopatia_id: "", edema_macular: "", nefropatia_id: "", neuropatia_id: "", pie_diabetico_id: "", enf_cardiovascular_id: "", observaciones: "" },
-  edu: { tema: "", modalidad: "", duracion_min: "", educador: "", observaciones: "" },
-  estilo: { actividad_fisica: "", tipo_actividad: "", minutos_semana: "", dieta_especial: "", tipo_dieta: "" },
+  edu: { temas: [], otro_tema: "", modalidad: "", duracion_min: "", educador: "", observaciones: "" },
+  estilo: { actividad_fisica: "", tipo_actividad: "", dias_semana: "", minutos_dia: "", minutos_semana: "", dieta_especial: "", tipo_dieta: "" },
   tox: {
     tabaco: "", tabaco_frecuencia: "", tabaco_cantidad: "", tabaco_anios: "", alcohol: "", alcohol_frecuencia: "", alcohol_cantidad: "",
     vape: "", vape_frecuencia: "", vape_cantidad: "", drogas: "", observaciones: "",
@@ -165,6 +167,14 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
   const set = (sec, campo, valor) => setF((p) => ({ ...p, [sec]: { ...p[sec], [campo]: valor } }));
   const alternar = (k) => setAbiertas((a) => ({ ...a, [k]: !a[k] }));
 
+  // Minutos por semana = días por semana × minutos por día
+  const cambiarEjercicio = (campo, valor) => setF((p) => {
+    const estilo = { ...p.estilo, [campo]: valor };
+    const total = Number(estilo.dias_semana) * Number(estilo.minutos_dia);
+    estilo.minutos_semana = total > 0 ? String(Math.round(total)) : "";
+    return { ...p, estilo };
+  });
+
   // Sube el PDF del examen y rellena los campos reconocidos; el médico revisa y guarda con la consulta
   async function escanearExamen(e) {
     const archivo = e.target.files?.[0];
@@ -215,7 +225,7 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
   const llenoTrat = ["terapia_id", "esquema_insulina_id", "dispositivo_id", "monit_glucosa_id", "total_basal", "total_bolo"].some((k) => lleno(tr[k])) || hayParametros(tr.parametros) ||
     tr.insulinas.some((i) => lleno(i.insulina_id)) || tr.orales.some((o) => lleno(o.antidiabetico_id)) || !!tr.otros?.some((o) => lleno(o.descripcion));
   const llenoEval = ["retinopatia_id", "edema_macular", "nefropatia_id", "neuropatia_id", "pie_diabetico_id", "enf_cardiovascular_id", "observaciones"].some((k) => lleno(f.evalu[k]));
-  const llenoEdu = lleno(f.edu.tema);
+  const llenoEdu = temasDe(f.edu.temas, f.edu.otro_tema).length > 0;
   const llenoEstilo = Object.values(f.estilo).some(lleno);
   const llenoTox = JSON.stringify(f.tox) !== JSON.stringify(toxOriginal);
   const llenoEventos = Object.values(f.agudos).some(lleno);
@@ -241,7 +251,7 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
         } : null,
         tratamiento: llenoTrat ? f.trat : null,
         evaluacion: llenoEval ? f.evalu : null,
-        educacion: llenoEdu ? f.edu : null,
+        educacion: llenoEdu ? { ...f.edu, temas: temasDe(f.edu.temas, f.edu.otro_tema) } : null,
         estilo_vida: llenoEstilo ? f.estilo : null,
         toxicomanias: llenoTox ? f.tox : null,
         ...(llenoEventos ? armarEventos(f.agudos, fecha) : {}),
@@ -508,7 +518,13 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
             </select>
           </Campo>
           <Campo label="Tipo de actividad"><input type="text" value={f.estilo.tipo_actividad} onChange={(e) => set("estilo", "tipo_actividad", e.target.value)} placeholder="ej. caminata, natación" /></Campo>
-          <Campo label="Minutos por semana"><input type="number" value={f.estilo.minutos_semana} onChange={(e) => set("estilo", "minutos_semana", e.target.value)} /></Campo>
+          <Campo label="Días por semana">
+            <select value={f.estilo.dias_semana} onChange={(e) => cambiarEjercicio("dias_semana", e.target.value)}>
+              <option value="">—</option>{[1, 2, 3, 4, 5, 6, 7].map((d) => <option key={d} value={d}>{d}</option>)}
+            </select>
+          </Campo>
+          <Campo label="Minutos por día"><input type="number" min="0" max="600" value={f.estilo.minutos_dia} onChange={(e) => cambiarEjercicio("minutos_dia", e.target.value)} /></Campo>
+          <Campo label={<>Minutos por semana <span style={auto}>(auto)</span></>}><input value={f.estilo.minutos_semana} readOnly style={soloLectura} /></Campo>
           <Campo label="¿Sigue dieta especial?">
             <select value={f.estilo.dieta_especial} onChange={(e) => set("estilo", "dieta_especial", e.target.value)}>
               {SINOSD.map(([id, l]) => <option key={id} value={id}>{l}</option>)}
@@ -518,15 +534,18 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
         </div>
 
         <div style={{ ...subt, marginTop: 18 }}>Educación</div>
+        <div style={{ marginBottom: 14 }}>
+          <TemasEducacion temas={f.edu.temas} otro={f.edu.otro_tema}
+            onChange={({ temas, otro }) => setF((p) => ({ ...p, edu: { ...p.edu, temas, otro_tema: otro } }))} />
+        </div>
         <div style={grid(200)}>
-          <Campo label="Tema" ancho={2}><input type="text" value={f.edu.tema} onChange={(e) => set("edu", "tema", e.target.value)} placeholder="ej. Uso del glucómetro, ajuste de dosis…" /></Campo>
-          <Campo label="Modalidad">
+                    <Campo label="Modalidad">
             <select value={f.edu.modalidad} onChange={(e) => set("edu", "modalidad", e.target.value)}>
               <option value="">Seleccionar</option>{["Individual", "Grupal", "Virtual", "Taller"].map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
           </Campo>
           <Campo label="Duración (min)"><input type="number" value={f.edu.duracion_min} onChange={(e) => set("edu", "duracion_min", e.target.value)} /></Campo>
-          <Campo label="Educador"><input type="text" value={f.edu.educador} onChange={(e) => set("edu", "educador", e.target.value)} /></Campo>
+          <Campo label="Educador"><SelectorEducador medicos={medicos} valor={f.edu.educador} onChange={(v) => set("edu", "educador", v)} /></Campo>
           <Campo label="Observaciones" ancho={2}><textarea rows={2} value={f.edu.observaciones} onChange={(e) => set("edu", "observaciones", e.target.value)} style={{ resize: "vertical" }} /></Campo>
         </div>
       </SeccionAcordeon>

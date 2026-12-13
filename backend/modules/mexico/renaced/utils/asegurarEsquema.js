@@ -56,6 +56,8 @@ const COLUMNAS = [
   ["consulta", "perimetro_cefalico", "DECIMAL(5,2) DEFAULT NULL"],
   ["antecedentes_go",  "mac_metodos", "VARCHAR(500) DEFAULT NULL"], // métodos anticonceptivos, separados por "; "
   ["tratamiento",      "parametros_insulina", "TEXT DEFAULT NULL"], // RIC, factor de corrección, metas y límites (JSON)
+  ["estilovida",       "dias_semana", "TINYINT UNSIGNED DEFAULT NULL"],
+  ["estilovida",       "minutos_dia", "SMALLINT UNSIGNED DEFAULT NULL"],
   ["tratamiento",      "fecha_fin",   "DATE DEFAULT NULL"], // cuándo terminó ese tratamiento
   // Detalle de los eventos agudos, como en el sistema anterior
   ["evento", "eventos_semana",       "SMALLINT UNSIGNED DEFAULT NULL"],

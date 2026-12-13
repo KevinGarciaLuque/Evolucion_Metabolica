@@ -139,6 +139,8 @@ function Detalle({ v }) {
         <Bloque key={`s${e.id}`} icono={FiSun} color="#f97316" titulo="Estilo de vida">
           <Dato etiqueta="Actividad física" valor={SINO[e.actividad_fisica] || e.actividad_fisica} />
           <Dato etiqueta="Tipo de actividad" valor={e.tipo_actividad} />
+          <Dato etiqueta="Días por semana" valor={e.dias_semana} />
+          <Dato etiqueta="Minutos por día" valor={e.minutos_dia} />
           <Dato etiqueta="Minutos por semana" valor={e.minutos_semana} />
           <Dato etiqueta="Dieta especial" valor={SINO[e.dieta_especial] || e.dieta_especial} />
           <Dato etiqueta="Tipo de dieta" valor={e.tipo_dieta} />
@@ -173,9 +175,9 @@ function Detalle({ v }) {
         </Bloque>
       )}
 
-      {v.educacion.map((d) => (
+      {porSesion(v.educacion).map((d) => (
         <Bloque key={`d${d.id}`} icono={FiBookOpen} color="#10b981" titulo="Educación">
-          <Dato etiqueta="Tema" valor={d.tema} />
+          <Dato etiqueta="Temas" valor={d.temas.join(", ")} />
           <Dato etiqueta="Modalidad" valor={d.modalidad} />
           <Dato etiqueta="Duración" valor={d.duracion_min ? `${d.duracion_min} min` : null} />
           <Dato etiqueta="Educador" valor={d.educador} />
@@ -184,6 +186,17 @@ function Detalle({ v }) {
       ))}
     </div>
   );
+}
+
+// Une los registros que solo difieren en el tema
+function porSesion(filas) {
+  const sesiones = new Map();
+  for (const d of filas) {
+    const clave = JSON.stringify([d.modalidad, d.duracion_min, d.educador, d.observaciones]);
+    if (!sesiones.has(clave)) sesiones.set(clave, { ...d, temas: [] });
+    sesiones.get(clave).temas.push(d.tema);
+  }
+  return [...sesiones.values()];
 }
 
 function Chip({ color, children }) {

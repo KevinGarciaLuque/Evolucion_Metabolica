@@ -21,7 +21,7 @@ const EVAL_COLS = [
   "pie_diabetico_id", "enf_cardiovascular_id", "enf_vascular_id", "edema_macular", "observaciones",
 ];
 
-const ESTILO_COLS = ["actividad_fisica", "tipo_actividad", "minutos_semana", "dieta_especial", "tipo_dieta"];
+const ESTILO_COLS = ["actividad_fisica", "tipo_actividad", "dias_semana", "minutos_dia", "minutos_semana", "dieta_especial", "tipo_dieta"];
 const TOX_COLS = [
   "tabaco", "tabaco_frecuencia", "tabaco_cantidad", "tabaco_anios", "alcohol", "alcohol_frecuencia", "alcohol_cantidad",
   "vape", "vape_frecuencia", "vape_cantidad", "drogas", "observaciones",
@@ -247,15 +247,16 @@ export async function guardarHojaConsulta(conn, { pacienteId, usuarioId = null, 
   }
 
   // ── Educación ─────────────────────────────────────────────────────────────
-  if (educacion && !vacio(educacion.tema)) {
+  const temas = [...new Set([...(educacion?.temas || []), educacion?.tema].map((t) => String(t ?? "").trim().slice(0, 200)).filter(Boolean))];
+  for (const tema of temas) {
     await conn.query(
       `INSERT INTO educacion (paciente_id, consulta_id, fecha, tema, modalidad, duracion_min, educador, observaciones, usuario_id)
        VALUES (?,?,?,?,?,?,?,?,?)`,
-      [pacienteId, consultaId, fecha_consulta, educacion.tema, valor(educacion.modalidad),
+      [pacienteId, consultaId, fecha_consulta, tema, valor(educacion.modalidad),
         valor(educacion.duracion_min), valor(educacion.educador), valor(educacion.observaciones), usuarioId]
     );
-    guardado.push("educacion");
   }
+  if (temas.length) guardado.push("educacion");
 
   // ── Estilo de vida ────────────────────────────────────────────────────────
   if (hayDatos(estilo_vida, ESTILO_COLS)) {

@@ -11,6 +11,17 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.43.0",
+    alcance: "mexico",
+    fecha: "2026-12-13",
+    titulo: "Temas de educación y actividad física",
+    cambios: [
+      "En Educación se marcan varios temas de una lista (alimentación, insulina, monitoreo, urgencias y vida diaria) o se escribe otro",
+      "El educador se elige de la lista de médicos, o se escribe el nombre si es otra persona",
+      "Actividad física: con los días por semana y los minutos por día se calculan solos los minutos por semana",
+    ],
+  },
+  {
     version: "1.42.0",
     alcance: "mexico",
     fecha: "2026-12-13",
