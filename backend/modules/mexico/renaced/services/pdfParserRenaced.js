@@ -78,17 +78,24 @@ function parseLibreViewAGP(texto) {
     if (rango) { fecha_inicio = fecha_inicio || fechaEsp(rango[1]); fecha_fin = fecha_fin || fechaEsp(rango[2]); }
   }
 
+  // Variante "Informe AGP" (LibreLink): cada rango va en su bloque: nombre, límites y porcentaje.
+  const bloqueRango = (nombre, limites) =>
+    new RegExp(`(?:^|\\n)\\s*${nombre}\\s*\\n\\s*${limites}\\s*mg/dL\\s*\\n\\s*(\\d+(?:[.,]\\d+)?)\\s*%`, "i");
+
   const tir = buscarNum(t, [
+    bloqueRango("Intervalo objetivo", "70\\s*[-–]\\s*180"),
     /70\s+180\s*\(mg\/dL\)\s*Objetivo:\s*>\s*70%\s*[\t ]*(\d+(?:[.,]\d+)?)\s*%/i,
     /Objetivo:\s*>\s*70%\s*[\t ]*(\d+(?:[.,]\d+)?)\s*%/i,
     /%\s*dentro del rango\s*\n\s*(\d+(?:[.,]\d+)?)/i,
   ]);
 
   const tar_muy_alto = buscarNum(t, [
+    bloqueRango("Muy alto", ">\\s*250"),
     /Muy elevado\s*\n\s*<\s*5%\s*(\d+(?:[.,]\d+)?)\s*%/i,
     />\s*250[^\n]*?\n?\s*(\d+(?:[.,]\d+)?)\s*%/i,
   ]);
   const tar_alto = buscarNum(t, [
+    bloqueRango("Alto", "181\\s*[-–]\\s*250"),
     /(?:^|\n)\s*Alta\s*[\t ]*(\d+(?:[.,]\d+)?)\s*%/i,
     /181\s*[-–]\s*250[^\n]*?(\d+(?:[.,]\d+)?)\s*%/i,
   ]);
@@ -99,10 +106,12 @@ function parseLibreViewAGP(texto) {
   if (tar == null) tar = suma(tar_muy_alto, tar_alto);
 
   const tbr_bajo = buscarNum(t, [
+    bloqueRango("Bajo", "54\\s*[-–]\\s*69"),
     /(?:^|\n)\s*Baja\s*[\t ]*(\d+(?:[.,]\d+)?)\s*%/i,
     /54\s*[-–]\s*69[^\n]*?(\d+(?:[.,]\d+)?)\s*%/i,
   ]);
   const tbr_muy_bajo = buscarNum(t, [
+    bloqueRango("Muy bajo", "<\\s*54"),
     /Muy bajo\s*\n\s*<\s*1%\s*(\d+(?:[.,]\d+)?)\s*%/i,
     /<\s*54[^\n]*?\n?\s*(\d+(?:[.,]\d+)?)\s*%/i,
   ]);
@@ -121,18 +130,22 @@ function parseLibreViewAGP(texto) {
   const gmi = buscarNum(t, [
     /Indicador de control de glucosa\s*GMI[\s\S]{0,120}?(\d+(?:[.,]\d+)?)\s*%/i,
     /GMI\s*(\d+(?:[.,]\d+)?)\s*%/i,
+    /\(GMI\)\s*(\d+(?:[.,]\d+)?)\s*%/i,
   ]);
 
   const cv = buscarNum(t, [
+    /Variabilidad de la glucosa\s+(\d+(?:[.,]\d+)?)\s*%/i,
     /coeficiente de variaci[óo]n[\s\S]{0,120}?Objetivo:\s*<\s*\d+\s*%\s*(\d+(?:[.,]\d+)?)\s*%/i,
     /Variabilidad de glucosa[\s\S]{0,160}?Objetivo:\s*<\s*\d+\s*%\s*(\d+(?:[.,]\d+)?)\s*%/i,
-    /coeficiente de variaci[óo]n[\s\S]{0,80}?(\d+(?:[.,]\d+)?)\s*%/i,
+    // sin cruzar la palabra "objetivo": la meta (≤36 %) no es el resultado
+    /coeficiente de variaci[óo]n(?:(?!objetivo)[\s\S]){0,80}?(\d+(?:[.,]\d+)?)\s*%/i,
   ]);
 
   const tiempo_activo = buscarNum(t, [
     /Tiempo de sensor activo\s*(\d+(?:[.,]\d+)?)\s*%/i,
     /EST[ÁA]\s*ACTIVO\s*[\t ]*(\d+(?:[.,]\d+)?)\s*%/i,
     /Uso del sensor[\s\S]{0,120}?(\d+(?:[.,]\d+)?)\s*%/i,
+    /Tiempo activo del Sensor:\s*(\d+(?:[.,]\d+)?)\s*%/i,
   ]);
 
   const escaneos_dia = buscarNum(t, [

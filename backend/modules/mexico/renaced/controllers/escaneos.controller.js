@@ -14,6 +14,12 @@ const COLS = [
 
 const limpiar = (v) => (v === "" || v === undefined ? null : v);
 
+// Sin tiempo en rango no se clasifica: tomarlo como 0 % marcaba "alto riesgo" a un reporte mal leído.
+const clasificar = (tir, tar, tbr, gmi) =>
+  Number.isFinite(parseFloat(tir))
+    ? clasificarISPAD(parseFloat(tir), parseFloat(tar) || 0, parseFloat(tbr) || 0, gmi ? parseFloat(gmi) : null)
+    : null;
+
 /**
  * Sube un PDF de monitoreo continuo de glucosa, lo parsea y devuelve los datos
  * extraídos para que el médico los revise antes de guardar.
@@ -29,15 +35,22 @@ export async function subirYParsear(req, res) {
 
     const datos = await parsearPDFRenaced(req.file.path, req.query.tipo || undefined);
 
-    const clasificacion = clasificarISPAD(
-      datos.tir || 0,
-      datos.tar || 0,
-      datos.tbr || 0,
-      datos.gmi
-    );
+    const clasificacion = clasificar(datos.tir, datos.tar, datos.tbr, datos.gmi);
+
+    // Mismo periodo del mismo monitor ya guardado para este paciente
+    let repetido = null;
+    if (datos.fecha_inicio && datos.fecha_fin) {
+      const [[previo]] = await req.db.query(
+        `SELECT DATE_FORMAT(fecha, '%d/%m/%Y') AS fecha FROM escaneo_mcg
+          WHERE paciente_id = ? AND monitor = ? AND fecha_inicio = ? AND fecha_fin = ? ORDER BY id LIMIT 1`,
+        [pacienteId, datos.monitor, datos.fecha_inicio, datos.fecha_fin]
+      );
+      repetido = previo?.fecha ?? null;
+    }
 
     res.json({
       archivo: req.file.filename,
+      repetido,
       datos: { ...datos, clasificacion },
       mensaje: "PDF procesado. Revisa los datos y confirma para guardar.",
     });
@@ -57,12 +70,7 @@ export async function confirmarEscaneo(req, res) {
   if (!paciente_id || !b.fecha)
     return res.status(400).json({ error: "Paciente y fecha son obligatorios" });
 
-  const clasificacion = clasificarISPAD(
-    parseFloat(b.tir) || 0,
-    parseFloat(b.tar) || 0,
-    parseFloat(b.tbr) || 0,
-    b.gmi ? parseFloat(b.gmi) : null
-  );
+  const clasificacion = clasificar(b.tir, b.tar, b.tbr, b.gmi);
 
   const conn = await req.db.getConnection();
   try {

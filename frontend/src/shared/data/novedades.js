@@ -11,6 +11,17 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.43.3",
+    alcance: "mexico",
+    fecha: "2026-12-13",
+    titulo: "Lectura de reportes MCG",
+    cambios: [
+      "Se corrigió la lectura de un formato de FreeStyle Libre que dejaba vacío el tiempo en rango y mostraba mal la variabilidad",
+      "Al importar, se avisa si ese periodo ya está guardado para el paciente",
+      "Si no se puede leer el tiempo en rango, se pide revisarlo y el reporte ya no se marca como alto riesgo",
+    ],
+  },
+  {
     version: "1.43.2",
     alcance: "mexico",
     fecha: "2026-12-13",

@@ -588,6 +588,19 @@ export default function RenacedEscanearPDF() {
             )}
           </div>
 
+          {datos?.repetido && (
+            <div className="card" role="alert" style={aviso}>
+              <strong>Este reporte ya está guardado.</strong> El periodo {form.fecha_inicio} a {form.fecha_fin} se importó
+              para este paciente el {datos.repetido}. Si lo guardas, quedará repetido.
+            </div>
+          )}
+          {num(form.tir) == null && (
+            <div className="card" role="alert" style={aviso}>
+              <strong>No se pudo leer el tiempo en rango.</strong> Revisa el PDF y escribe los porcentajes antes de guardar;
+              si lo guardas así, quedará sin clasificación.
+            </div>
+          )}
+
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}>
             <Metrica label="En rango" valor={form.tir} suf="%" color={C.green} />
             <Metrica label="Arriba" valor={form.tar} suf="%" color={C.amber} />
@@ -658,7 +671,7 @@ export default function RenacedEscanearPDF() {
 
             <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
               <button className="btn btn-primary" disabled={guardando} onClick={guardar}>
-                {guardando ? "Guardando…" : "Guardar reporte"}
+                {guardando ? "Guardando…" : datos?.repetido ? "Guardar de todas formas" : "Guardar reporte"}
               </button>
               <button className="btn btn-secondary" disabled={guardando}
                 onClick={() => { setEtapa("subir"); setForm(null); setDatos(null); }}>
@@ -677,4 +690,5 @@ const inp = { width: "100%", padding: "8px 10px", border: "1px solid #d1d5db", b
 const tituloCard = { margin: "0 0 12px", fontSize: "0.9rem", color: C.violet, display: "flex", alignItems: "center", gap: 7 };
 const subtitulo = { fontSize: 12, fontWeight: 800, color: "#334155", textTransform: "uppercase", letterSpacing: "0.05em", margin: "0 0 8px", paddingBottom: 6, borderBottom: "1px solid #f1f5f9" };
 const iconoDrop = { width: 56, height: 56, borderRadius: 16, margin: "0 auto 12px", display: "flex", alignItems: "center", justifyContent: "center" };
+const aviso = { borderLeft: `4px solid ${C.amber}`, background: "#fffbeb", color: "#92400e", padding: "12px 16px", marginBottom: 16, fontSize: 14 };
 const punto = { display: "inline-block", width: 9, height: 9, borderRadius: "50%", marginRight: 5 };
