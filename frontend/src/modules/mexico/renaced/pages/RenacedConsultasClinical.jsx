@@ -14,6 +14,7 @@ import { FiArrowLeft, FiFolder, FiClipboard, FiActivity, FiLayers, FiUsers, FiHe
 import HistorialConsultas from "../components/HistorialConsultas";
 import DocumentosPaciente from "../components/DocumentosPaciente";
 import MetodosAnticonceptivos from "../components/MetodosAnticonceptivos";
+import EmbarazosPrevios, { filasDeGestas } from "../components/EmbarazosPrevios";
 import {
   getPaciente,
   getDiagnosticoClinico, saveDiagnosticoClinico,
@@ -132,7 +133,7 @@ export default function RenacedConsultasClinical() {
   const [comorbLoad, setComorbLoad] = useState(false);
 
   // ── Antecedentes G.O. ─────────────────────────────────────────────────────
-  const AGO_INIT = { menarca:"",fum:"",visa:"",mac:"",mac_metodos:"",peso_4000:"",menopausia:"",menopausia_fecha:"",tipo_menopausia:"",trh:"" };
+  const AGO_INIT = { menarca:"",num_embarazos:"",fum:"",visa:"",mac:"",mac_metodos:"",peso_4000:"",menopausia:"",menopausia_fecha:"",tipo_menopausia:"",trh:"" };
   const [ago, setAgo]             = useState(AGO_INIT);
   const [agoOk, setAgoOk]         = useState("");
   const [agoErr, setAgoErr]       = useState("");
@@ -278,7 +279,13 @@ export default function RenacedConsultasClinical() {
 
   useEffect(() => {
     getComorbilidad(pacienteId).then((r) => { if (r.data) setComorb({ ...COMORB_INIT, ...r.data }); }).catch(() => {});
-    getAntecedentesGO(pacienteId).then((r) => { if (r.data) setAgo({ ...AGO_INIT, ...r.data }); }).catch(() => {});
+    getAntecedentesGO(pacienteId).then((r) => {
+      if (!r.data) return;
+      // En el arreglo, la posición es la gesta; los registros antiguos sin número total lo toman de sus gestas
+      const embarazos = [];
+      for (const e of r.data.embarazos || []) embarazos[e.num_embarazo - 1] = e;
+      setAgo({ ...AGO_INIT, ...r.data, embarazos, num_embarazos: r.data.num_embarazos ?? (embarazos.length || "") });
+    }).catch(() => {});
     cargarPat(); cargarEmb(); cargarRecl();
   }, [pacienteId]);
 
@@ -307,7 +314,8 @@ export default function RenacedConsultasClinical() {
   // ── Guardar antecedentes G.O. ──────────────────────────────────────────────
   async function guardarAgo(e) {
     e.preventDefault(); setAgoLoad(true); setAgoOk(""); setAgoErr("");
-    try { await saveAntecedentesGO(pacienteId, { ...ago, mac_metodos: ago.mac === "SI" ? ago.mac_metodos : "" }); setAgoOk("Antecedentes G.O. guardados"); setTimeout(()=>setAgoOk(""),3000); cerrarAb("ago"); }
+    try { await saveAntecedentesGO(pacienteId, { ...ago, mac_metodos: ago.mac === "SI" ? ago.mac_metodos : "",
+      embarazos: String(ago.num_embarazos ?? "") === "" ? undefined : filasDeGestas(ago.num_embarazos, ago.embarazos) }); setAgoOk("Antecedentes G.O. guardados"); setTimeout(()=>setAgoOk(""),3000); cerrarAb("ago"); }
     catch (err) { setAgoErr(err.response?.data?.error||"Error al guardar"); }
     finally { setAgoLoad(false); }
   }
@@ -771,13 +779,14 @@ export default function RenacedConsultasClinical() {
           </SeccionAcordeon>
 
           {p.sexo === "F" && (
-            <SeccionAcordeon icono={FiUsers} color="#ec4899" titulo="Antecedentes ginecobstétricos" descripcion="Menarca, ciclo, menopausia y anticoncepción" abierta={!!ab.ago} onToggle={() => alternarAb("ago")} estado={Object.values(ago).some((v) => v !== "" && v !== null && v !== undefined)}>
+            <SeccionAcordeon icono={FiUsers} color="#ec4899" titulo="Antecedentes ginecobstétricos" descripcion="Menarca, ciclo, menopausia y anticoncepción" abierta={!!ab.ago} onToggle={() => alternarAb("ago")} estado={Object.values(ago).some((v) => Array.isArray(v) ? v.length > 0 : v !== "" && v !== null && v !== undefined)}>
               <div className="seccion-plana">
                 <form onSubmit={guardarAgo}>
           <div className="card" style={{ marginBottom:16 }}>
             <h3 style={{ margin:"0 0 14px", fontSize:"0.9rem", color:"#6366f1" }}>Datos Ginecológicos</h3>
             <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))", gap:14 }}>
               <Campo label="Menarca (años)"><input type="number" value={ago.menarca||""} onChange={e=>setAgo(f=>({...f,menarca:e.target.value}))} min="8" max="20" /></Campo>
+              <Campo label="Número de embarazos"><input type="number" min="0" max="30" step="1" value={ago.num_embarazos ?? ""} onChange={e=>setAgo(f=>({...f,num_embarazos:e.target.value}))} /></Campo>
               <Campo label="FUM"><input type="date" value={ago.fum||""} onChange={e=>setAgo(f=>({...f,fum:e.target.value}))} /></Campo>
               <Campo label="Vida sexual activa">
                 <select value={ago.visa||""} onChange={e=>setAgo(f=>({...f,visa:e.target.value}))}>
@@ -796,6 +805,7 @@ export default function RenacedConsultasClinical() {
               </Campo>
             </div>
             {ago.mac==="SI" && <MetodosAnticonceptivos valor={ago.mac_metodos} onChange={(m) => setAgo(f=>({...f,mac_metodos:m}))} />}
+            <EmbarazosPrevios numero={ago.num_embarazos} filas={ago.embarazos} onChange={(e) => setAgo(f=>({...f,embarazos:e}))} />
           </div>
           <div className="card" style={{ marginBottom:16 }}>
             <h3 style={{ margin:"0 0 14px", fontSize:"0.9rem", color:"#6366f1" }}>Menopausia</h3>

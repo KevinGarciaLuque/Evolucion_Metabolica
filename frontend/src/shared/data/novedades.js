@@ -11,6 +11,17 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.44.0",
+    alcance: "mexico",
+    fecha: "2026-12-13",
+    titulo: "Embarazos previos",
+    cambios: [
+      "En Antecedentes ginecobstétricos se capturan el número de embarazos y, por cada uno, el desenlace, la fecha y si fue con diabetes",
+      "Los embarazos previos del sistema anterior ya se ven en la consulta y en la ficha del paciente",
+      "En la ficha de pacientes hombres ya no aparecen las pestañas de antecedentes ginecobstétricos ni de embarazo",
+    ],
+  },
+  {
     version: "1.43.3",
     alcance: "mexico",
     fecha: "2026-12-13",

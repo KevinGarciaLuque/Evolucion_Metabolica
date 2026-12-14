@@ -20,6 +20,7 @@ import { LuScanText } from "react-icons/lu";
 import { useEffect, useState, Fragment } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import RenacedLayout from "../components/RenacedLayout";
+import { DESENLACES, CON_DIABETES } from "../components/EmbarazosPrevios";
 import {
   getPaciente,
   getDiagnosticoClinico,
@@ -500,6 +501,11 @@ export default function RenacedPacienteDetalle() {
   if (!paciente) return <RenacedLayout><div className="card" style={{ color: "#dc2626" }}>Paciente no encontrado</div></RenacedLayout>;
 
   const p = paciente;
+  // Los antecedentes ginecobstétricos y el embarazo no aplican a hombres
+  const gruposVisibles = TAB_GRUPOS.map((g) => ({
+    ...g,
+    tabs: p.sexo === "M" ? g.tabs.filter((t) => t !== "Ant. G.O." && t !== "Embarazo") : g.tabs,
+  }));
   const nombreCompleto = nombrePaciente(p);
 
   const hba1cColor = (v) => {
@@ -540,7 +546,7 @@ export default function RenacedPacienteDetalle() {
           onChange={e => setTab(e.target.value)}
           style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1px solid #e2e8f0", fontSize: 14, background: "#fff", color: "#0f172a", marginBottom: 16 }}
         >
-          {TAB_GRUPOS.map(g => (
+          {gruposVisibles.map(g => (
             <optgroup key={g.label} label={g.label}>
               {g.tabs.map(t => <option key={t} value={t}>{t}</option>)}
             </optgroup>
@@ -549,7 +555,7 @@ export default function RenacedPacienteDetalle() {
       </div>
       {/* Desktop: dos filas de tabs */}
       <div className="tab-grupos-desktop" style={{ marginBottom: 20 }}>
-        {TAB_GRUPOS.map((grupo) => (
+        {gruposVisibles.map((grupo) => (
           <div key={grupo.label} style={{ marginBottom: 2 }}>
             <span style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.08em", paddingLeft: 4 }}>
               {grupo.label}
@@ -1823,6 +1829,7 @@ export default function RenacedPacienteDetalle() {
               <div className="card" style={{ margin:0 }}>
                 <h3 style={{ margin:"0 0 12px", fontSize:"0.9rem", color:"#6366f1" }}>Datos Ginecológicos</h3>
                 <InfoRow label="Menarca" value={ago.menarca?`${ago.menarca} años`:null} />
+                <InfoRow label="Número de embarazos" value={ago.num_embarazos != null || ago.embarazos?.length ? String(ago.num_embarazos ?? ago.embarazos.length) : null} />
                 <InfoRow label="FUM" value={ago.fum?.slice(0,10)} />
                 <InfoRow label="Vida sexual activa" value={ago.visa === "SD" ? "SE DESCONOCE" : ago.visa} />
                 <InfoRow label="MAC" value={ago.mac === "SD" ? "SE DESCONOCE" : ago.mac} />
@@ -1837,10 +1844,14 @@ export default function RenacedPacienteDetalle() {
               </div>
               <div className="card" style={{ margin:0 }}>
                 <h3 style={{ margin:"0 0 12px", fontSize:"0.9rem", color:"#6366f1" }}>Embarazos Previos</h3>
-                {[1,2,3,4,5,6,7,8,9,10].filter(i=>ago[`emb_previo${i}_des`]).map(i=>(
-                  <InfoRow key={i} label={`Embarazo ${i}`} value={`${{"P":"Parto","C":"Cesárea","A":"Aborto","O":"Otro"}[ago[`emb_previo${i}_des`]]||ago[`emb_previo${i}_des`]}${ago[`emb_previo${i}_fecha`]?` — ${ago[`emb_previo${i}_fecha`].slice(0,10)}`:""}${ago[`emb_previo${i}_diabetes`]?` · DM: ${ago[`emb_previo${i}_diabetes`]}`:""}`} />
+                {ago.embarazos?.map((e) => (
+                  <InfoRow key={e.num_embarazo} label={`Gesta ${e.num_embarazo}`} value={[
+                    DESENLACES[e.desenlace] || e.desenlace || "Sin desenlace",
+                    e.fecha,
+                    e.con_diabetes && `Con diabetes: ${CON_DIABETES[e.con_diabetes] || e.con_diabetes}`,
+                  ].filter(Boolean).join(" · ")} />
                 ))}
-                {![1,2,3,4,5,6,7,8,9,10].some(i=>ago[`emb_previo${i}_des`]) && <p style={{ color:"#94a3b8", fontSize:13 }}>Sin embarazos previos registrados</p>}
+                {!ago.embarazos?.length && <p style={{ color:"#94a3b8", fontSize:13 }}>Sin embarazos previos registrados</p>}
               </div>
             </div>
           )}
