@@ -2,11 +2,28 @@
 // El médico de un paciente es quien atendió su última consulta.
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { FiDownload, FiChevronLeft, FiChevronRight, FiCheckCircle } from "react-icons/fi";
 import RenacedLayout from "../components/RenacedLayout";
-import { getPendientes } from "../api/renacedApi";
+import { getPendientes, descargarPendientes } from "../api/renacedApi";
+import { descargarBlob } from "../utils/descargas";
+import "./RenacedPendientes.css";
 
 const PERIODOS = [["12", "Vistos en el último año"], ["24", "Vistos en los últimos 2 años"], ["0", "Todos, sin importar cuándo"]];
-const fecha = (v) => (v ? String(v).slice(0, 10).split("-").reverse().join("/") : "Sin consultas");
+const COLORES = {
+  sin_consulta: "#7c3aed", sin_hba1c: "#dc2626", sin_ojos: "#0284c7",
+  sin_rinon: "#d97706", sin_pies: "#059669", sin_lipidos: "#db2777",
+};
+const num = (n) => Number(n || 0).toLocaleString("es-MX");
+const iniciales = (p) => `${p.nombre?.[0] || ""}${p.ap_pat?.[0] || ""}`.toUpperCase();
+
+function ultimaConsulta(v) {
+  if (!v) return { fecha: "Sin consultas", hace: "" };
+  const [a, m, d] = v.split("-").map(Number);
+  const dias = Math.max(0, Math.round((new Date().setHours(0, 0, 0, 0) - new Date(a, m - 1, d)) / 86400000));
+  const hace = dias === 0 ? "hoy" : dias === 1 ? "ayer" : dias < 60 ? `hace ${dias} días`
+    : dias < 730 ? `hace ${Math.floor(dias / 30.4)} meses` : `hace ${Math.floor(dias / 365)} años`;
+  return { fecha: `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}/${a}`, hace };
+}
 
 export default function RenacedPendientes() {
   const navigate = useNavigate();
@@ -14,6 +31,7 @@ export default function RenacedPendientes() {
   const [datos, setDatos] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
+  const [descargando, setDescargando] = useState(false);
 
   useEffect(() => {
     let vigente = true;
@@ -29,18 +47,41 @@ export default function RenacedPendientes() {
   const cambiar = (cambios) => setFiltros((f) => ({ ...f, pagina: 1, ...cambios }));
   const paginas = datos ? Math.max(1, Math.ceil(datos.total / datos.limite)) : 1;
 
+  async function descargar() {
+    setDescargando(true);
+    setError("");
+    try {
+      const { pagina, ...params } = filtros;
+      const { data } = await descargarPendientes(params);
+      descargarBlob(data, "RENACED_Pendientes.xlsx");
+    } catch {
+      setError("No se pudo generar el Excel. Intenta de nuevo.");
+    } finally {
+      setDescargando(false);
+    }
+  }
+
+  const tarjetas = datos
+    ? [{ clave: "", nombre: "Cualquier pendiente", total: datos.conPendiente, color: "#1d4ed8" },
+      ...datos.tipos.map((t) => ({ ...t, color: COLORES[t.clave] }))]
+    : [];
+
   return (
     <RenacedLayout>
-      <div style={{ marginBottom: 16 }}>
-        <h1 style={{ margin: 0, fontSize: "1.4rem", fontWeight: 800, color: "#0f172a" }}>Pendientes de seguimiento</h1>
-        <p style={{ margin: "4px 0 0", fontSize: 13, color: "#94a3b8" }}>
-          Pacientes activos con algo por revisar. Cada paciente aparece con el médico que atendió su última consulta.
-        </p>
-      </div>
+      <header className="pend-encabezado">
+        <div>
+          <h1>Pendientes de seguimiento</h1>
+          <p>Pacientes activos con algo por revisar, según el médico que atendió su última consulta.</p>
+        </div>
+        <button type="button" className="pend-excel" onClick={descargar} disabled={descargando || !datos?.total}>
+          <FiDownload size={16} /> {descargando ? "Generando…" : "Descargar Excel"}
+        </button>
+      </header>
 
-      <div className="card" style={{ marginBottom: 16 }}>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
-          <select aria-label="Médico" value={datos?.medico ?? ""} onChange={(e) => cambiar({ medico: e.target.value })} style={selector}>
+      <div className="pend-filtros">
+        <label>
+          <span>Médico</span>
+          <select value={datos?.medico ?? ""} onChange={(e) => cambiar({ medico: e.target.value })}>
             {datos?.miCurp && <option value={datos.miCurp}>Mis pacientes</option>}
             <option value="todos">Todos los médicos</option>
             <option value="sin">Sin médico (sin consultas)</option>
@@ -48,84 +89,92 @@ export default function RenacedPendientes() {
               <option key={m.curp} value={m.curp}>{m.nombre} ({m.pacientes})</option>
             ))}
           </select>
-          <select aria-label="Última consulta" value={filtros.meses} disabled={datos?.medico === "sin"} onChange={(e) => cambiar({ meses: e.target.value })} style={selector}>
+        </label>
+        <label>
+          <span>Última consulta</span>
+          <select value={filtros.meses} disabled={datos?.medico === "sin"} onChange={(e) => cambiar({ meses: e.target.value })}>
             {PERIODOS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
-        </div>
+        </label>
+      </div>
 
-        {datos && (
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <Filtro activo={!filtros.pendiente} total={datos.conPendiente} onClick={() => cambiar({ pendiente: "" })}>Cualquier pendiente</Filtro>
-            {datos.tipos.map((t) => (
-              <Filtro key={t.clave} activo={filtros.pendiente === t.clave} total={t.total} onClick={() => cambiar({ pendiente: t.clave })}>{t.nombre}</Filtro>
-            ))}
-          </div>
-        )}
+      <div className="pend-tarjetas">
+        {tarjetas.map((t) => {
+          const parte = datos.conPendiente ? Math.round((t.total / datos.conPendiente) * 100) : 0;
+          const activa = filtros.pendiente === t.clave;
+          return (
+            <button key={t.clave} type="button" aria-pressed={activa} className={`pend-tarjeta${activa ? " activa" : ""}`}
+              style={{ "--color": t.color }} onClick={() => cambiar({ pendiente: t.clave })}>
+              <strong>{num(t.total)}</strong>
+              <span>{t.nombre}</span>
+              {t.clave && <i aria-hidden="true"><b style={{ width: `${parte}%` }} /></i>}
+              {t.clave && <small>{parte}% de la lista</small>}
+            </button>
+          );
+        })}
       </div>
 
       {error && <div className="card" role="alert" style={{ color: "#b91c1c" }}>{error}</div>}
 
-      <div className="card" style={{ opacity: cargando ? 0.6 : 1 }}>
+      <div className="pend-lista" style={{ opacity: cargando ? 0.6 : 1 }}>
         {!datos ? (
           <div className="loading">Cargando pendientes…</div>
         ) : datos.filas.length === 0 ? (
-          <p style={{ margin: 0, textAlign: "center", color: "#94a3b8", padding: "28px 0" }}>No hay pacientes con pendientes en esta selección.</p>
+          <div className="pend-vacio">
+            <FiCheckCircle size={30} />
+            <p>No hay pacientes con pendientes en esta selección.</p>
+          </div>
         ) : (
           <>
-            <div className="table-wrapper">
-              <table className="tabla">
-                <thead><tr><th>Paciente</th><th>Última consulta</th><th>Pendiente</th><th></th></tr></thead>
+            <div style={{ overflowX: "auto" }}>
+              <table className="pend-tabla">
+                <thead><tr><th>Paciente</th><th>Última consulta</th><th>Le falta</th><th /></tr></thead>
                 <tbody>
-                  {datos.filas.map((p) => (
-                    <tr key={p.id}>
-                      <td>
-                        <button type="button" onClick={() => navigate(`/renaced/pacientes/${p.id}`)} style={enlace}>
-                          {[p.nombre, p.ap_pat, p.ap_mat].filter(Boolean).join(" ")}
-                        </button>
-                        <div style={{ fontSize: 12, color: "#94a3b8" }}>
-                          {[p.expediente && `Exp. ${p.expediente}`, p.edad != null && `${p.edad} años`, p.tipo_nombre].filter(Boolean).join(" · ")}
-                        </div>
-                      </td>
-                      <td style={{ whiteSpace: "nowrap" }}>{fecha(p.ultima_consulta)}</td>
-                      <td>
-                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                          {datos.tipos.filter((t) => p.pendientes.includes(t.clave)).map((t) => (
-                            <span key={t.clave} style={etiqueta}>{t.corto}</span>
-                          ))}
-                        </div>
-                      </td>
-                      <td>
-                        <button type="button" className="btn btn-primary btn-sm accion-escritura" onClick={() => navigate(`/renaced/consultas/${p.id}`)}>Abrir consulta</button>
-                      </td>
-                    </tr>
-                  ))}
+                  {datos.filas.map((p) => {
+                    const u = ultimaConsulta(p.ultima_consulta);
+                    return (
+                      <tr key={p.id}>
+                        <td>
+                          <div className="pend-paciente">
+                            <span className="pend-avatar" aria-hidden="true">{iniciales(p)}</span>
+                            <div>
+                              <button type="button" className="pend-nombre" onClick={() => navigate(`/renaced/pacientes/${p.id}`)}>
+                                {[p.nombre, p.ap_pat, p.ap_mat].filter(Boolean).join(" ")}
+                              </button>
+                              <small>{[p.expediente && `Exp. ${p.expediente}`, p.edad != null && `${p.edad} años`, p.tipo_nombre].filter(Boolean).join(" · ")}</small>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="pend-fecha">{u.fecha}<small>{u.hace}</small></td>
+                        <td>
+                          <div className="pend-etiquetas">
+                            {datos.tipos.filter((t) => p.pendientes.includes(t.clave)).map((t) => (
+                              <span key={t.clave} style={{ "--color": COLORES[t.clave] }}>{t.corto}</span>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="pend-accion">
+                          <button type="button" className="pend-abrir accion-escritura" onClick={() => navigate(`/renaced/consultas/${p.id}`)}>
+                            Abrir consulta <FiChevronRight size={14} />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginTop: 12, flexWrap: "wrap", fontSize: 13, color: "#64748b" }}>
-              <span>{datos.total.toLocaleString("es-MX")} pacientes · página {filtros.pagina} de {paginas}</span>
-              <div style={{ display: "flex", gap: 8 }}>
-                <button type="button" className="btn btn-secondary btn-sm" disabled={cargando || filtros.pagina <= 1} onClick={() => setFiltros((f) => ({ ...f, pagina: f.pagina - 1 }))}>Anterior</button>
-                <button type="button" className="btn btn-secondary btn-sm" disabled={cargando || filtros.pagina >= paginas} onClick={() => setFiltros((f) => ({ ...f, pagina: f.pagina + 1 }))}>Siguiente</button>
+            <footer className="pend-paginas">
+              <span>{num((filtros.pagina - 1) * datos.limite + 1)}–{num(Math.min(filtros.pagina * datos.limite, datos.total))} de {num(datos.total)} pacientes</span>
+              <div>
+                <button type="button" aria-label="Página anterior" disabled={cargando || filtros.pagina <= 1} onClick={() => setFiltros((f) => ({ ...f, pagina: f.pagina - 1 }))}><FiChevronLeft /></button>
+                <span>Página {filtros.pagina} de {paginas}</span>
+                <button type="button" aria-label="Página siguiente" disabled={cargando || filtros.pagina >= paginas} onClick={() => setFiltros((f) => ({ ...f, pagina: f.pagina + 1 }))}><FiChevronRight /></button>
               </div>
-            </div>
+            </footer>
           </>
         )}
       </div>
     </RenacedLayout>
   );
 }
-
-function Filtro({ activo, total, onClick, children }) {
-  return (
-    <button type="button" onClick={onClick} aria-pressed={activo}
-      style={{ padding: "7px 14px", borderRadius: 20, fontSize: 13, fontWeight: 600, cursor: "pointer",
-        border: `1px solid ${activo ? "#1d4ed8" : "#e2e8f0"}`, background: activo ? "#1d4ed8" : "#fff", color: activo ? "#fff" : "#334155" }}>
-      {children} <strong>{total.toLocaleString("es-MX")}</strong>
-    </button>
-  );
-}
-
-const selector = { padding: "8px 10px", border: "1px solid #d1d5db", borderRadius: 7, fontSize: 14, minWidth: 220 };
-const enlace = { background: "none", border: "none", padding: 0, cursor: "pointer", fontWeight: 700, color: "#1d4ed8", textAlign: "left", fontSize: 14 };
-const etiqueta = { padding: "2px 9px", borderRadius: 20, fontSize: 12, fontWeight: 600, background: "#fef3c7", color: "#92400e", whiteSpace: "nowrap" };

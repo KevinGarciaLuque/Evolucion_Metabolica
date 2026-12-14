@@ -243,6 +243,7 @@ const ULTIMA = `LEFT JOIN (
 
 /** `medico`: "todos", "sin" o la CURP; si no viene, los del usuario (`miCurp`) cuando tiene pacientes. */
 export async function pendientesPorMedico(db, { unidadId, medico, miCurp, meses, pendiente, pagina, limite = 50 }) {
+  // Sin `pagina` devuelve todos (para el Excel)
   const b = base(leerFiltros({ periodo: 12, estatus: "activos" }, unidadId), { union: ULTIMA });
 
   const [medicos] = await db.query(
@@ -275,11 +276,13 @@ export async function pendientesPorMedico(db, { unidadId, medico, miCurp, meses,
   const total = Number(filtro ? cuentas[filtro[0]] : cuentas.con_pendiente);
   const [filas] = await db.query(
     `SELECT b.id, b.expediente, b.nombre, b.ap_pat, b.ap_mat, b.edad, b.tipo,
+            (SELECT c.telefonos FROM paciente c WHERE c.id = b.id) AS telefonos,
+            (SELECT CONCAT_WS(' ', m.nombre, m.ap_pat, m.ap_mat) FROM medico m WHERE m.curp = u.medico_curp) AS medico,
             DATE_FORMAT(u.fecha_consulta, '%Y-%m-%d') AS ultima_consulta,
             ${PENDIENTES.map(([k, , cond]) => `(${cond}) AS ${k}`).join(", ")}
        ${from} AND (${filtro ? filtro[2] : alguno})
-      ORDER BY u.fecha_consulta DESC, b.ap_pat, b.ap_mat, b.id LIMIT ? OFFSET ?`,
-    [...params, limite, (pagina - 1) * limite]
+      ORDER BY u.fecha_consulta DESC, b.ap_pat, b.ap_mat, b.id ${pagina ? "LIMIT ? OFFSET ?" : ""}`,
+    pagina ? [...params, limite, (pagina - 1) * limite] : params
   );
 
   return {

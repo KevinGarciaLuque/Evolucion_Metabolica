@@ -11,6 +11,16 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.46.0",
+    alcance: "mexico",
+    fecha: "2026-12-13",
+    titulo: "Pendientes: Excel y nuevo diseño",
+    cambios: [
+      "La lista de Pendientes se descarga en Excel, con teléfono del paciente, médico y lo que le falta a cada uno",
+      "Nuevo diseño con tarjetas por tipo de pendiente, colores y tiempo desde la última consulta",
+    ],
+  },
+  {
     version: "1.45.0",
     alcance: "mexico",
     fecha: "2026-12-13",
