@@ -11,6 +11,15 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.43.2",
+    alcance: "mexico",
+    fecha: "2026-12-13",
+    titulo: "Revisión de registros",
+    cambios: [
+      "Se revisaron los registros guardados antes de la corrección de las listas de tratamiento e institución: no se encontraron datos afectados",
+    ],
+  },
+  {
     version: "1.43.1",
     alcance: "mexico",
     fecha: "2026-12-13",
