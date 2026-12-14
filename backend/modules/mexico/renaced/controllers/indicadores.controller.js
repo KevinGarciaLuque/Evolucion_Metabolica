@@ -1,5 +1,5 @@
 import ExcelJS from "exceljs";
-import { INDICADORES, leerFiltros, resumenIndicadores, pacientesDeIndicador } from "../services/indicadores.js";
+import { INDICADORES, leerFiltros, resumenIndicadores, pacientesDeIndicador, pendientesPorMedico } from "../services/indicadores.js";
 
 // El administrador y la consulta nacional pueden elegir clínica; los demás quedan en la suya (o su estado).
 function filtros(req) {
@@ -13,6 +13,28 @@ function filtros(req) {
 // Los perfiles de consulta no ven nada que identifique al paciente
 const anonimizar = (filas) =>
   filas.map((r) => ({ ...r, nombre: `Paciente #${r.id}`, ap_pat: "", ap_mat: "", expediente: null, folio_renaced: null }));
+
+// Lista de trabajo con nombres: los perfiles de consulta (anónimos) no la usan
+export const getPendientes = async (req, res) => {
+  try {
+    if (req.alcance.anonimo) return res.status(403).json({ error: "Tu perfil no puede ver la lista de pendientes" });
+    const [[yo]] = await req.db.query("SELECT recurso_humano_curp AS curp FROM usuario WHERE id = ?", [req.usuario.id]);
+    const meses = ["0", "12", "24"].includes(req.query.meses) ? Number(req.query.meses) : 24;
+    const r = await pendientesPorMedico(req.db, {
+      unidadId: filtros(req).unidadId,
+      medico: String(req.query.medico || "").slice(0, 18),
+      miCurp: yo?.curp || "",
+      meses,
+      pendiente: req.query.pendiente,
+      pagina: Math.max(1, Number.parseInt(req.query.pagina, 10) || 1),
+    });
+    // "Mis pacientes" solo se ofrece si el usuario tiene pacientes en la lista
+    res.json({ ...r, miCurp: r.medicos.some((m) => m.curp === yo?.curp) ? yo.curp : "" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Error al obtener los pendientes" });
+  }
+};
 
 export const getIndicadores = async (req, res) => {
   try {

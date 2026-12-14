@@ -11,6 +11,16 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.45.0",
+    alcance: "mexico",
+    fecha: "2026-12-13",
+    titulo: "Pendientes de seguimiento por médico",
+    cambios: [
+      "Nueva sección Pendientes: cada médico ve a sus pacientes que necesitan consulta, HbA1c, revisión de ojos o pies, estudio de riñón o lípidos",
+      "Se puede filtrar por pendiente, por médico y por la fecha de la última consulta, y abrir la consulta desde la lista",
+    ],
+  },
+  {
     version: "1.44.1",
     alcance: "mexico",
     fecha: "2026-12-13",

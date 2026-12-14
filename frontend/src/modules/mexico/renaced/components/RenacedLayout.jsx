@@ -9,7 +9,7 @@ import {
   HiOutlineSquares2X2, HiOutlineUsers, HiOutlineDocumentArrowDown,
   HiChevronLeft, HiChevronRight, HiOutlineUserGroup,
   HiOutlineClipboardDocumentList, HiOutlineDocumentArrowUp, HiOutlineMapPin,
-  HiOutlineBuildingOffice2, HiOutlineDocumentMagnifyingGlass, HiOutlineGlobeAmericas, HiOutlineChartBar,
+  HiOutlineBuildingOffice2, HiOutlineDocumentMagnifyingGlass, HiOutlineBellAlert, HiOutlineGlobeAmericas, HiOutlineChartBar,
 } from "react-icons/hi2";
 import FlagIcon from "../../../../shared/components/FlagIcon";
 import TopbarAvisos from "../../../../shared/components/TopbarAvisos";
@@ -21,6 +21,7 @@ import "../../../../shared/components/Sidebar.css";
 const MENU_BASE = [
   { to: "/renaced/dashboard",  clave: "dashboard", icon: HiOutlineSquares2X2,            label: "Dashboard" },
   { to: "/renaced/indicadores", clave: "reportes", icon: HiOutlineChartBar,           label: "Indicadores" },
+  { to: "/renaced/pendientes", clave: "pendientes", icon: HiOutlineBellAlert,         label: "Pendientes" },
   { to: "/renaced/pacientes",  clave: "pacientes", icon: HiOutlineUsers,                  label: "Pacientes" },
   { to: "/renaced/consultas",  clave: "consultas", icon: HiOutlineClipboardDocumentList,  label: "Consultas" },
   { to: "/renaced/escanear-pdf", clave: "escanear", icon: HiOutlineDocumentMagnifyingGlass, label: "Importar MCG" },
@@ -48,8 +49,9 @@ export default function RenacedLayout({ children }) {
   const modulosActivos = Array.isArray(usuario?.modulos) ? usuario.modulos : null;
   const soloLectura = esPerfilConsulta(usuario?.perfil_id) && !usuario?.super_admin; // Consulta nacional / estatal
   const menuBaseVisible  = MENU_BASE
-    .filter((m) => !(soloLectura && m.clave === "escanear")) // importar PDF escribe datos
-    .filter((m) => m.clave === "escanear" || !modulosActivos || modulosActivos.includes(m.clave));
+    .filter((m) => !(soloLectura && ["escanear", "pendientes"].includes(m.clave))) // una escribe datos; la otra lleva nombres
+    // "pendientes" va con el permiso de pacientes
+    .filter((m) => m.clave === "escanear" || !modulosActivos || modulosActivos.includes(m.clave === "pendientes" ? "pacientes" : m.clave));
   const esAdminClinica = usuario?.perfil_id === 6 && !usuario?.super_admin;
   // El Administrador de Clínica solo ve "Usuarios" (su personal); Clínicas e Importar BD son del admin del país.
   // Clínicas y Usuarios: solo con el permiso que da el Super Admin (él usa el Sidebar único, no este menú).

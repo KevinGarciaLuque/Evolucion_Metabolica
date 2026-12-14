@@ -32,6 +32,7 @@ import renacedImportarBDRoutes from "./routes/importarBD.routes.js";
 import renacedDocumentosRoutes from "./routes/documentos.routes.js";
 import renacedMapaRoutes from "./routes/mapa.routes.js";
 import renacedIndicadoresRoutes from "./routes/indicadores.routes.js";
+import renacedPendientesRoutes from "./routes/pendientes.routes.js";
 import { porPaciente as renacedConsentimientosRoutes, cargaMasiva as renacedConsentimientosMasiva } from "./routes/consentimientos.routes.js";
 
 export const codigo = "mx";
@@ -58,6 +59,7 @@ export function montar(app) {
   app.use("/api/renaced/historia-clinica", renacedHistoriaClinicaRoutes);
   app.use("/api/renaced/dashboard", renacedDashboardRoutes);
   app.use("/api/renaced/indicadores", renacedIndicadoresRoutes);
+  app.use("/api/renaced/pendientes", renacedPendientesRoutes);
   app.use("/api/renaced/pacientes/:paciente_id/tratamiento", renacedTratamientoRoutes);
   app.use("/api/renaced/pacientes/:paciente_id/evaluacion",  renacedEvaluacionRoutes);
   app.use("/api/renaced/pacientes/:paciente_id/monitoreo",   renacedMonitoreoRoutes);

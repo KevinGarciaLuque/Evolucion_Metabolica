@@ -84,7 +84,7 @@ const desdeHace = (col, meses) => (meses ? `${col} >= CURDATE() - INTERVAL ${Num
 const si = (...cols) => cols.map((c) => `${c} = 'SI'`).join(" OR ");
 
 /** Consulta con una fila por paciente. `conTipo` = false ignora el filtro de tipo (para la distribución). */
-function base(f, { conTipo = true } = {}) {
+function base(f, { conTipo = true, union = "" } = {}) {
   const P = f.periodo;
   const sql = `
   SELECT p.id, p.expediente, p.folio_renaced, p.nombre, p.ap_pat, p.ap_mat, p.sexo, p.estatus_id, p.unidad_servicio_id,
@@ -184,7 +184,7 @@ function base(f, { conTipo = true } = {}) {
   if (f.edad) { where.push("b.edad BETWEEN ? AND ?"); params.push(...EDADES[f.edad]); }
   if (f.activos) where.push("b.estatus_id = 1");
   if (conTipo && f.tipo) { where.push("b.tipo = ?"); params.push(f.tipo); }
-  return { from: `FROM (${sql}) b WHERE ${where.length ? where.join(" AND ") : "1"}`, params };
+  return { from: `FROM (${sql}) b ${union} WHERE ${where.length ? where.join(" AND ") : "1"}`, params };
 }
 
 const sumas = (lista) => lista.map(([k, , cond]) => `COALESCE(SUM(${cond}), 0) AS ${k}`).join(",\n");
@@ -226,5 +226,73 @@ export async function pacientesDeIndicador(db, f, indicador, pagina, limite = 50
   return {
     total,
     filas: filas.map((r) => ({ ...r, tipo_nombre: TIPOS.find(([k]) => k === r.tipo)[1] })),
+  };
+}
+
+// ── Pendientes por médico ────────────────────────────────────────────────────
+// Mismas condiciones de "seguimiento pendiente" de los indicadores, sobre pacientes activos.
+// El médico de un paciente es quien atendió su última consulta.
+const CORTOS = { sin_consulta: "Consulta", sin_hba1c: "HbA1c", sin_ojos: "Ojos", sin_rinon: "Riñón", sin_pies: "Pies", sin_lipidos: "Lípidos" };
+export const PENDIENTES = SECCIONES.find((s) => s.id === "seguimiento").indicadores;
+
+const ULTIMA = `LEFT JOIN (
+  SELECT paciente_id, medico_curp, fecha_consulta,
+         ROW_NUMBER() OVER (PARTITION BY paciente_id ORDER BY fecha_consulta DESC, id DESC) AS rn
+    FROM consulta WHERE medico_curp IS NOT NULL AND medico_curp <> ''
+) u ON u.paciente_id = b.id AND u.rn = 1`;
+
+/** `medico`: "todos", "sin" o la CURP; si no viene, los del usuario (`miCurp`) cuando tiene pacientes. */
+export async function pendientesPorMedico(db, { unidadId, medico, miCurp, meses, pendiente, pagina, limite = 50 }) {
+  const b = base(leerFiltros({ periodo: 12, estatus: "activos" }, unidadId), { union: ULTIMA });
+
+  const [medicos] = await db.query(
+    `SELECT m.curp, CONCAT_WS(' ', m.nombre, m.ap_pat, m.ap_mat) AS nombre, COUNT(*) AS pacientes
+       FROM paciente p
+       JOIN (SELECT paciente_id, medico_curp,
+                    ROW_NUMBER() OVER (PARTITION BY paciente_id ORDER BY fecha_consulta DESC, id DESC) AS rn
+               FROM consulta WHERE medico_curp IS NOT NULL AND medico_curp <> '') u ON u.paciente_id = p.id AND u.rn = 1
+       JOIN medico m ON m.curp = u.medico_curp
+      WHERE p.estatus_id = 1 ${unidadId ? "AND p.unidad_servicio_id IN (?)" : ""}
+      GROUP BY m.curp, nombre ORDER BY nombre`,
+    unidadId ? [unidadId] : []
+  );
+  const elegido = medico || (medicos.some((m) => m.curp === miCurp) ? miCurp : "todos");
+
+  const where = [];
+  const params = [...b.params];
+  if (elegido === "sin") where.push("u.medico_curp IS NULL");
+  else {
+    if (elegido !== "todos") { where.push("u.medico_curp = ?"); params.push(elegido); }
+    if (meses) where.push(`u.fecha_consulta >= CURDATE() - INTERVAL ${Number(meses)} MONTH`);
+  }
+  const from = `${b.from}${where.map((w) => ` AND ${w}`).join("")}`;
+  const alguno = PENDIENTES.map(([, , cond]) => `(${cond})`).join(" OR ");
+
+  const [[cuentas]] = await db.query(
+    `SELECT COALESCE(SUM(${alguno}), 0) AS con_pendiente, ${sumas(PENDIENTES)} ${from}`, params
+  );
+  const filtro = PENDIENTES.find(([k]) => k === pendiente);
+  const total = Number(filtro ? cuentas[filtro[0]] : cuentas.con_pendiente);
+  const [filas] = await db.query(
+    `SELECT b.id, b.expediente, b.nombre, b.ap_pat, b.ap_mat, b.edad, b.tipo,
+            DATE_FORMAT(u.fecha_consulta, '%Y-%m-%d') AS ultima_consulta,
+            ${PENDIENTES.map(([k, , cond]) => `(${cond}) AS ${k}`).join(", ")}
+       ${from} AND (${filtro ? filtro[2] : alguno})
+      ORDER BY u.fecha_consulta DESC, b.ap_pat, b.ap_mat, b.id LIMIT ? OFFSET ?`,
+    [...params, limite, (pagina - 1) * limite]
+  );
+
+  return {
+    medico: elegido,
+    medicos: medicos.map((m) => ({ ...m, pacientes: Number(m.pacientes) })),
+    conPendiente: Number(cuentas.con_pendiente),
+    tipos: PENDIENTES.map(([clave, nombre]) => ({ clave, nombre, corto: CORTOS[clave], total: Number(cuentas[clave]) })),
+    total,
+    limite,
+    filas: filas.map(({ tipo, ...r }) => ({
+      ...r,
+      tipo_nombre: TIPOS.find(([k]) => k === tipo)[1],
+      pendientes: PENDIENTES.map(([k]) => k).filter((k) => Number(r[k]) === 1),
+    })),
   };
 }

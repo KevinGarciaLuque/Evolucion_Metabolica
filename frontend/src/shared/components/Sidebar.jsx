@@ -25,6 +25,7 @@ import {
   HiOutlineBuildingOffice2,
   HiOutlineHeart,
   HiOutlineChartBar,
+  HiOutlineBellAlert,
 } from "react-icons/hi2";
 import "./Sidebar.css";
 
@@ -51,6 +52,7 @@ const menuHonduras = [
 const menuRenaced = [
   { to: "/renaced/dashboard",  icon: HiOutlineSquares2X2,             label: "Dashboard" },
   { to: "/renaced/indicadores", icon: HiOutlineChartBar,             label: "Indicadores" },
+  { to: "/renaced/pendientes", icon: HiOutlineBellAlert,              label: "Pendientes" },
   { to: "/renaced/pacientes",  icon: HiOutlineClipboardDocumentList,  label: "Pacientes" },
   { to: "/renaced/consultas",  icon: HiOutlineBookOpen,               label: "Consultas" },
   { to: "/renaced/reportes",   icon: HiOutlineDocumentArrowDown,      label: "Reportes"  },
