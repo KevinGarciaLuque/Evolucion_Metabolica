@@ -61,14 +61,17 @@ const ANALITOS = [
   ["vitamina_d", /\b25\s?D\s+([\d.]+)/], ["rel_album_creat", /\bRAC\s+([\d.]+)/],
 ];
 
+const RE_FECHA_LAB = /^(?:Laboratorios?(?: del)?:?\s+)?(\d{1,2}[/.]\d{1,2}[/.]\d{2,4}):?$/i;
+const RE_PLAN = /^(?:An[aá]lisis y plan|Plan):/i;
+
 function leerLaboratorio(lineas) {
-  const i0 = lineas.findIndex((l) => /^\d{1,2}[/.]\d{1,2}[/.]\d{2,4}:?$/.test(l));
+  const i0 = lineas.findIndex((l) => RE_FECHA_LAB.test(l));
   if (i0 < 0) return null;
-  const fin = lineas.findIndex((l, i) => i > i0 && /^An[aá]lisis y plan:/i.test(l));
+  const fin = lineas.findIndex((l, i) => i > i0 && RE_PLAN.test(l));
   const zona = lineas.slice(i0, fin > 0 ? fin : undefined);
   const bloques = [];
   for (const l of zona) {
-    const m = l.match(/^(\d{1,2}[/.]\d{1,2}[/.]\d{2,4}):?$/);
+    const m = l.match(RE_FECHA_LAB);
     if (m) bloques.push({ fecha: fechaNum(m[1]), texto: [] });
     else if (bloques.length) bloques.at(-1).texto.push(l);
   }
@@ -86,26 +89,47 @@ function leerTratamiento(lineas, completo) {
   let i = lineas.findIndex((l) => /^Tratamiento actualizado:/i.test(l));
   if (i < 0) i = lineas.findIndex((l) => /^Tratamiento:/i.test(l));
   if (i < 0) return { trat: null, items: [] };
-  const items = [];
+  const bloque = [];
   for (const l of lineas.slice(i + 1)) {
-    if (/^(Signos vitales|Exploraci|Estudios|Medicamentos tomados|An[aá]lisis|Plan y|Diagn[oó]stico|Pron[oó]stico|Estad[ií]sticas|Subjetivo|Peso )/i.test(l)) break;
-    if (/^-/.test(l)) items.push(l.replace(/^-+\s*/, ""));
-    else if (items.length) items[items.length - 1] += ` ${l}`;     // renglón partido
+    if (/^(Signos vitales|Exploraci|Estudios|Medicamentos tomados|An[aá]lisis|Plan y|Diagn[oó]stico|Pron[oó]stico|Estad[ií]sticas|Subjetivo|Acciones|Peso\b)/i.test(l)) break;
+    bloque.push(l);
+  }
+  // Unos médicos ponen guion en cada medicamento (y el renglón partido va sin él); otros, uno por renglón
+  const conGuion = bloque.some((l) => l.startsWith("-"));
+  const items = [];
+  for (const l of bloque) {
+    if (!conGuion || l.startsWith("-")) items.push(l.replace(/^-+\s*/, ""));
+    else if (items.length) items[items.length - 1] += ` ${l}`;
   }
   const micro = /microinfusora|bomba de insulina|\b780g\b|\b670g\b|paradigm/i.test(completo);
   const t = { terapia_id: "", insulinas: [], orales: [] };
   for (const it of items) {
     const c = norm(it);
     const ins = INSULINAS.find(([re]) => re.test(c));
-    if (ins) { if (!t.insulinas.some((x) => x.insulina_id === ins[1])) t.insulinas.push({ insulina_id: ins[1], dosis_unidades: "", frecuencia: micro && ins[1] === "6" ? "Microinfusora" : "" }); continue; }
+    const tomas = it.match(/(?<![\d.-])(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)(?![\d.-])/);   // mañana-tarde-noche
+    if (ins) {
+      if (!t.insulinas.some((x) => x.insulina_id === ins[1])) t.insulinas.push({
+        insulina_id: ins[1], dosis_unidades: tomas ? String(tomas.slice(1).reduce((a, b) => a + Number(b), 0)) : "",
+        frecuencia: micro && ins[1] === "6" ? "Microinfusora" : tomas?.[0] || "",
+      });
+      continue;
+    }
     const ora = ORALES.find(([re]) => re.test(c));
     if (ora && !t.orales.some((x) => x.antidiabetico_id === ora[1])) {
-      t.orales.push({ antidiabetico_id: ora[1], dosis_mg: num((it.match(/(\d+(?:[.,]\d+)?)\s*mg/i) || [])[1]), frecuencia: /semanal|cada 7|por semana/i.test(it) ? "Semanal" : /cada 24|diario/i.test(it) ? "Diario" : "" });
+      t.orales.push({ antidiabetico_id: ora[1], dosis_mg: num((it.match(/(\d+(?:[.,]\d+)?)\s*mg/i) || [])[1]), frecuencia: /semanal|cada 7|por semana/i.test(it) ? "Semanal" : tomas?.[0] || (/cada 24|diario/i.test(it) ? "Diario" : "") });
     }
   }
   if (!t.insulinas.length && !t.orales.length && !micro) return { trat: null, items };
   t.terapia_id = t.insulinas.length || micro ? (t.orales.length ? "3" : "1") : "2";
   if (micro) { t.esquema_insulina_id = "5"; t.dispositivo_id = "3"; }
+  const fc = items.join("\n").match(/\bFC\s*1\s*:\s*(\d+)/);
+  if (fc) t.parametros = { fc: [{ hora: "", valor: fc[1] }] };
+  // Totales del día, solo si todas las insulinas de ese grupo traen dosis
+  const total = (ids) => {
+    const g = t.insulinas.filter((x) => ids.includes(x.insulina_id));
+    return g.length && g.every((x) => x.dosis_unidades) ? String(g.reduce((a, x) => a + Number(x.dosis_unidades), 0)) : "";
+  };
+  if (!micro) { t.total_basal = total(["1", "2", "3", "4", "18"]); t.total_bolo = total(["5", "6", "7", "8", "19", "20"]); }
   return { trat: t, items };
 }
 
@@ -166,7 +190,7 @@ export function leerNotaInstituto(textoOriginal) {
   const lista = [];
   if (iDx >= 0) {
     for (const l of lineas.slice(iDx + 1)) {
-      const m = l.match(/^(\d+)\.\s*(.+)$/);
+      const m = l.match(/^(\d{1,2})\.(?!\d)\s*(.+)$/);
       if (m) lista.push({ texto: m[2], detalle: [] });
       else if (lista.length) { if (/^(Tratamiento|Signos vitales|Estad[ií]sticas)/i.test(l)) break; lista.at(-1).detalle.push(l); }
     }
@@ -174,8 +198,11 @@ export function leerNotaInstituto(textoOriginal) {
   for (const d of lista) {
     const n = norm(d.texto);
     const anio = (d.texto.match(/\b(19|20)\d{2}\b/) || [])[0];
-    if (/diabetes/.test(n)) {
-      r.diagnostico.tipo_diabetes_id = /gestacional/.test(n) ? "3" : /tipo\s*2/.test(n) ? "2" : /tipo\s*1|lada/.test(n) ? "1" : "";
+    if (/diabetes|^dm\b|\blada\b|\bmody\b/.test(n)) {
+      // LADA y MODY se registran como "otro tipo" (4) con su subtipo
+      const otra = /\blada\b/.test(n) ? "2" : /\bmody\b/.test(n) ? "1" : "";
+      if (otra) r.diagnostico.tipo_diabetes_otra_id = otra;
+      r.diagnostico.tipo_diabetes_id = otra ? "4" : /gestacional/.test(n) ? "3" : /(tipo|dm)\s*2/.test(n) ? "2" : /(tipo|dm)\s*1/.test(n) ? "1" : "";
       if (!r.diagnostico.tipo_diabetes_id) delete r.diagnostico.tipo_diabetes_id;
       if (anio) { r.diagnostico.fecha_approx = 1; r.diagnostico.fecha_approx_anio = anio; }
     } else {
@@ -188,6 +215,10 @@ export function leerNotaInstituto(textoOriginal) {
     const t = (todo.match(/DIABETES MELLITUS TIPO (\d)/i) || [])[1];
     if (t) r.diagnostico.tipo_diabetes_id = t;
   }
+  const codigo = (todo.match(/DIABETES MELLITUS TIPO (\d)/i) || [])[1];
+  if (r.diagnostico.tipo_diabetes_otra_id && codigo) {
+    r.avisos.push(`El código de la nota dice «diabetes tipo ${codigo}», pero el médico anota ${r.diagnostico.tipo_diabetes_otra_id === "2" ? "LADA" : "MODY"}: se tomó esto último. Verifícalo.`);
+  }
   Object.assign(r.diagnostico, leerAHF(todo));
 
   // Complicaciones: no se importan solas (se capturan en Comorbilidades)
@@ -196,17 +227,19 @@ export function leerNotaInstituto(textoOriginal) {
   if (/Retinopat[ií]a diab[eé]tica (?:no|leve|moder|sever|prolif)/i.test(todo)) comps.push("Retinopatía");
   if (/^-?\s*Neuropat[ií]a:\s*(?!negad|no\b)\S/im.test(todo)) comps.push("Neuropatía");
   if (comps.length) r.avisos.push(`La nota reporta complicaciones (${comps.join(", ")}): captúralas en Comorbilidades, no se importan solas.`);
-  extra("Complicaciones agudas", (todo.match(/^Complicaciones agudas:\s*([\s\S]*?)(?=\n-)/im) || [])[1]?.replace(/\n/g, " "));
+  extra("Complicaciones agudas", (todo.match(/^Complicaciones agudas:\s*([\s\S]*?)(?=\n-|\nComplicaciones)/im) || [])[1]?.replace(/\n/g, " "));
 
   // Medidas y signos vitales
-  const sv = todo.match(/^Peso\s+[\d.].*$/im)?.[0] || "";
-  const peso = (sv.match(/^Peso\s+([\d.,]+)/i) || [])[1]; if (peso) r.visita.peso = num(peso);
-  const talla = sv.match(/Talla\s+([\d.,]+)\s*(cm|m)?/i);
-  if (talla) { let t = parseFloat(num(talla[1])); if (t && (talla[2] === "m" || t < 3)) t = Math.round(t * 100); if (t) r.visita.estatura = String(t); }
-  const ta = sv.match(/TA\s+(\d{2,3})\s*\/\s*(\d{2,3})/i); if (ta) { r.visita.pa_sistolica = ta[1]; r.visita.pa_diastolica = ta[2]; }
+  const iPeso = lineas.findIndex((l) => /^Peso:?\s+\d/i.test(l));
+  let sv = iPeso >= 0 ? lineas[iPeso] : "";
+  if (iPeso >= 0 && /^(TA|FC)\b/i.test(lineas[iPeso + 1] || "")) sv += ` ${lineas[iPeso + 1]}`;
+  const peso = (sv.match(/^Peso:?\s+([\d.,]+)/i) || [])[1]; if (peso) r.visita.peso = num(peso);
+  const talla = sv.match(/Talla:?\s+([\d.,]+)\s*(cm|mts?|m)?\b/i);
+  if (talla) { let t = parseFloat(num(talla[1])); if (t && (t < 3)) t = Math.round(t * 100); if (t) r.visita.estatura = String(t); }
+  const ta = sv.match(/\bTA:?\s+(\d{2,3})\s*\/\s*(\d{2,3})/i); if (ta) { r.visita.pa_sistolica = ta[1]; r.visita.pa_diastolica = ta[2]; }
   const cin = (todo.match(/^Cintura:\s*([\d.,]+)/im) || [])[1]; if (cin) r.visita.cintura = num(cin);
   const cad = (todo.match(/^Cadera:\s*([\d.,]+)/im) || [])[1]; if (cad) r.visita.cadera = num(cad);
-  const vit = [["FC", /FC\s+(\d+)/i, "lpm"], ["FR", /FR\s+(\d+)/i, "rpm"], ["SatO2", /SatO2\s+(\d+)/i, "%"]].map(([k, re, u]) => { const m = sv.match(re); return m ? `${k} ${m[1]} ${u}` : ""; }).filter(Boolean).join(" · ");
+  const vit = [["FC", /FC\s+(\d+)/i, "lpm"], ["FR", /FR\s+(\d+)/i, "rpm"], ["SatO2", /(?:SatO2|SPO2)\s+(\d+)/i, "%"]].map(([k, re, u]) => { const m = sv.match(re); return m ? `${k} ${m[1]} ${u}` : ""; }).filter(Boolean).join(" · ");
   extra("Signos vitales (sin campo en la hoja)", vit);
   extra("Exploración física", (todo.match(/^(Alerta, orientad[\s\S]*?)(?=\n\d{1,2}[/.]\d{1,2}[/.]\d{2,4}:?\n)/im) || [])[1]?.replace(/\n/g, " "));
   extra("Subjetivo", (todo.match(/^Subjetivo:\s*(.+)$/im) || [])[1]);
@@ -236,10 +269,10 @@ export function leerNotaInstituto(textoOriginal) {
   }
 
   // Análisis y plan
-  const iAp = lineas.findIndex((l) => /^An[aá]lisis y plan:/i.test(l));
+  const iAp = lineas.findIndex((l) => RE_PLAN.test(l));
   if (iAp >= 0) {
     const fin = lineas.findIndex((l, i) => i > iAp && /^Tratamiento actualizado:/i.test(l));
-    const txt = lineas.slice(iAp, fin > iAp ? fin : iAp + 12).join(" ").replace(/^An[aá]lisis y plan:\s*/i, "");
+    const txt = lineas.slice(iAp, fin > iAp ? fin : iAp + 12).join(" ").replace(RE_PLAN, "").trim();
     extra("Análisis y plan", txt);
     if (r.diagnostico.tipo_diabetes_id === "1" && /diabetes tipo 2/i.test(txt)) r.avisos.push("La nota dice «diabetes tipo 1» en los diagnósticos pero «tipo 2» en el análisis: se tomó tipo 1. Verifícalo.");
   }

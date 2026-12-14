@@ -76,3 +76,6 @@ backend/RENACED PHP/
 # Consentimientos del sistema anterior (datos personales)
 backend/consentimientos_faltantes.txt
 backend/uploads/renaced_consentimientos/
+
+# Archivos subidos por la app (datos de pacientes)
+backend/uploads/

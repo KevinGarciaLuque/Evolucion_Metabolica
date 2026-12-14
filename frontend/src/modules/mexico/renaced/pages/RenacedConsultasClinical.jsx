@@ -164,6 +164,7 @@ export default function RenacedConsultasClinical() {
   function importarHistoria(d) {
     const nuevoDx = { ...(d.diagnostico || {}) };
     delete nuevoDx.tipo_diabetes_id;                 // el tipo de diabetes se edita en la ficha del paciente, no aquí
+    delete nuevoDx.tipo_diabetes_otra_id;
     if (dx.fecha_diagnostico) { delete nuevoDx.fecha_approx; delete nuevoDx.fecha_approx_anio; delete nuevoDx.fecha_approx_mes; }
     const dxR = llenarVacios(dx, nuevoDx, ["fecha_approx"]);
     const agoR = llenarVacios(ago, d.ago);

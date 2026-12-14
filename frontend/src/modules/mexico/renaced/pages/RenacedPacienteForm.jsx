@@ -247,6 +247,9 @@ export default function RenacedPacienteForm() {
   // Historia clínica (PDF): llena solo los campos vacíos del formulario; el usuario revisa y guarda
   function importarHistoria(d) {
     const r = llenarVacios(form, { ...d.paciente, tipo_diabetes_id: d.diagnostico?.tipo_diabetes_id });
+    // El subtipo (LADA, MODY) solo si quedó el tipo que trae el documento
+    const otra = d.diagnostico?.tipo_diabetes_otra_id;
+    if (otra && String(r.valor.tipo_diabetes_id) === "4" && !r.valor.tipo_diabetes_otra_id) { r.valor.tipo_diabetes_otra_id = otra; r.llenados.push("tipo_diabetes_otra_id"); }
     if (!r.valor.iniciales) r.valor.iniciales = calcIniciales(r.valor.nombre, r.valor.ap_pat, r.valor.ap_mat);
     setForm(r.valor);
     return { llenados: r.llenados.length, respetados: r.respetados.length };

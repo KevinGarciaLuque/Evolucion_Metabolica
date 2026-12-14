@@ -131,7 +131,8 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
       const tox = llenarVacios(f.tox, d.tox);
       let trat = { valor: f.trat, llenados: [], respetados: [] };
       if (d.trat) {
-        const base = llenarVacios(f.trat, { terapia_id: d.trat.terapia_id, esquema_insulina_id: d.trat.esquema_insulina_id, dispositivo_id: d.trat.dispositivo_id });
+        const base = llenarVacios(f.trat, { terapia_id: d.trat.terapia_id, esquema_insulina_id: d.trat.esquema_insulina_id, dispositivo_id: d.trat.dispositivo_id, total_basal: d.trat.total_basal, total_bolo: d.trat.total_bolo });
+        if (d.trat.parametros && !hayParametros(f.trat.parametros)) { base.valor.parametros = d.trat.parametros; base.llenados.push("parametros"); }
         const ins = mezclarLista(f.trat.insulinas, d.trat.insulinas, "insulina_id");
         const ora = mezclarLista(f.trat.orales, d.trat.orales, "antidiabetico_id");
         trat = {

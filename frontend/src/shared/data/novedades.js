@@ -11,6 +11,17 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.44.1",
+    alcance: "mexico",
+    fecha: "2026-12-13",
+    titulo: "Importación de notas de evolución",
+    cambios: [
+      "Las notas de evolución del Instituto Nacional de Nutrición ahora llenan tratamiento con dosis, factor de corrección, medidas, presión y laboratorio",
+      "LADA y MODY se reconocen como tales, con aviso si el código de la nota dice otra cosa",
+      "Ya no se crean patologías falsas a partir del historial de hemoglobina glucosilada",
+    ],
+  },
+  {
     version: "1.44.0",
     alcance: "mexico",
     fecha: "2026-12-13",
