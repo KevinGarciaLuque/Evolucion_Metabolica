@@ -12,7 +12,37 @@ const COLS = [
 ];
 // "extras" (datos propios de cada monitor: insulina, etc.) se guarda como JSON aparte.
 
-const limpiar = (v) => (v === "" || v === undefined ? null : v);
+const FECHAS = new Set(["fecha", "fecha_inicio", "fecha_fin"]);
+const TEXTOS = new Set(["monitor", "periodo_tipo", "archivo_pdf", "texto_extraido", "comentarios"]);
+
+// Acepta AAAA-MM-DD (incluso con hora) o DD/MM/AAAA (o AA); devuelve AAAA-MM-DD o null si no es una fecha válida.
+function normalizarFecha(v) {
+  const s = String(v).trim();
+  let a, m, d;
+  let r = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (r) [, a, m, d] = r;
+  else if ((r = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/))) {
+    [, d, m, a] = r;
+    if (a.length === 2) a = "20" + a;
+  } else return null;
+  const f = new Date(Date.UTC(+a, +m - 1, +d));
+  if (f.getUTCFullYear() !== +a || f.getUTCMonth() !== +m - 1 || f.getUTCDate() !== +d) return null;
+  return `${a}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+
+// Devuelve el valor listo para MySQL; lanza { campo } si no se puede interpretar.
+function limpiarCampo(c, v) {
+  if (v === "" || v === undefined || v === null) return null;
+  if (FECHAS.has(c)) {
+    const f = normalizarFecha(v);
+    if (!f) throw Object.assign(new Error(`Fecha no válida en "${c}"`), { campo: c });
+    return f;
+  }
+  if (TEXTOS.has(c)) return v;
+  const n = parseFloat(String(v).replace(",", ".").replace("%", "").trim());
+  if (!Number.isFinite(n)) throw Object.assign(new Error(`Valor no numérico en "${c}"`), { campo: c });
+  return n;
+}
 
 // Sin tiempo en rango no se clasifica: tomarlo como 0 % marcaba "alto riesgo" a un reporte mal leído.
 const clasificar = (tir, tar, tbr, gmi) =>
@@ -72,6 +102,15 @@ export async function confirmarEscaneo(req, res) {
 
   const clasificacion = clasificar(b.tir, b.tar, b.tbr, b.gmi);
 
+  // Validar y normalizar antes de abrir la transacción
+  const valores = {};
+  try {
+    for (const c of COLS) if (c in b) valores[c] = limpiarCampo(c, b[c]);
+  } catch (e) {
+    return res.status(400).json({ error: `${e.message}. Corrígelo y vuelve a guardar.` });
+  }
+  if (!valores.fecha) return res.status(400).json({ error: "La fecha de captura es obligatoria" });
+
   const conn = await req.db.getConnection();
   try {
     await conn.beginTransaction();
@@ -89,7 +128,7 @@ export async function confirmarEscaneo(req, res) {
     const vals = [nextId, paciente_id, nreg, clasificacion];
 
     for (const c of COLS) {
-      if (c in b) { cols.push(c); ph.push("?"); vals.push(limpiar(b[c])); }
+      if (c in valores) { cols.push(c); ph.push("?"); vals.push(valores[c]); }
     }
     if (Array.isArray(b.extras) && b.extras.length) {
       cols.push("extras"); ph.push("?"); vals.push(JSON.stringify(b.extras));
@@ -104,8 +143,16 @@ export async function confirmarEscaneo(req, res) {
     res.status(201).json({ id: nextId, numero_registro: nreg, clasificacion, mensaje: "Escaneo guardado" });
   } catch (err) {
     await conn.rollback();
-    console.error("Error al guardar escaneo RENACED:", err);
-    res.status(500).json({ error: "Error al guardar el escaneo" });
+    console.error("Error al guardar escaneo RENACED:", err.code, err.sqlMessage || err.message);
+    // Errores de datos de MySQL: se indica qué campo no cabe o no es válido
+    const datos = ["ER_WARN_DATA_OUT_OF_RANGE", "ER_DATA_TOO_LONG", "ER_TRUNCATED_WRONG_VALUE",
+      "ER_TRUNCATED_WRONG_VALUE_FOR_FIELD", "WARN_DATA_TRUNCATED"].includes(err.code);
+    const campo = (err.sqlMessage || "").match(/column '([^']+)'/i)?.[1];
+    res.status(datos ? 400 : 500).json({
+      error: datos
+        ? `Un valor no es válido${campo ? ` en "${campo}"` : ""}. Revisa los datos y vuelve a guardar.`
+        : "Error al guardar el escaneo",
+    });
   } finally {
     conn.release();
   }

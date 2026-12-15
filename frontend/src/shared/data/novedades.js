@@ -11,6 +11,16 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.46.1",
+    alcance: "mexico",
+    fecha: "2026-12-15",
+    titulo: "Guardar reportes de glucosa (CareLink)",
+    cambios: [
+      "Al guardar un reporte de monitoreo, las fechas y los números escritos a mano se aceptan en más formatos",
+      "Si un dato no es válido, el aviso dice cuál campo corregir en lugar de un error genérico",
+    ],
+  },
+  {
     version: "1.46.0",
     alcance: "mexico",
     fecha: "2026-12-13",
