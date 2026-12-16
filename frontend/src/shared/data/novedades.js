@@ -11,6 +11,15 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.47.1",
+    alcance: "global",
+    fecha: "2026-12-16",
+    titulo: "Botón de música más visible",
+    cambios: [
+      "El botón de la música navideña ahora tiene ondas más grandes para que veas dónde apagarla",
+    ],
+  },
+  {
     version: "1.47.0",
     alcance: "global",
     fecha: "2026-12-16",

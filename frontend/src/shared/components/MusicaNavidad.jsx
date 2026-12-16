@@ -20,7 +20,6 @@ export default function MusicaNavidad() {
     return v === null ? VOLUMEN_INICIAL : Number(v);
   });
   const [silencio, setSilencio] = useState(() => leer("localStorage", "musica_silencio") === "1");
-  const [sonando, setSonando] = useState(false);
   const [abierto, setAbierto] = useState(false);
 
   const reproducir = () => audioRef.current?.play().catch(() => {});
@@ -76,12 +75,10 @@ export default function MusicaNavidad() {
         src="/audio/navidad.mp3"
         loop
         preload="auto"
-        onPlay={() => setSonando(true)}
-        onPause={() => setSonando(false)}
       />
       <button
         type="button"
-        className={`musica-boton${sonando && !callado ? " sonando" : ""}`}
+        className={`musica-boton${!callado ? " sonando" : ""}`}
         aria-label="Música navideña: control de volumen"
         aria-expanded={abierto}
         onClick={(e) => {
