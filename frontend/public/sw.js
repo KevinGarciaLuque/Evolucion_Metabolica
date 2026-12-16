@@ -37,6 +37,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;          // API y otros sitios: sin intervenir
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/uploads/")) return;
   if (url.pathname === "/sw.js") return;
+  if (url.pathname.startsWith("/audio/")) return; // audio: el navegador lo pide por partes (206)
 
   // Páginas: primero la red (siempre la versión más nueva); sin red, la última guardada.
   if (req.mode === "navigate") {

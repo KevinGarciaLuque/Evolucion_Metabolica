@@ -6,6 +6,7 @@ import { FiInfo, FiArrowLeft } from "react-icons/fi";
 import FlagIcon from "../components/FlagIcon";
 import InstalarApp from "../components/InstalarApp";
 import Nieve from "../components/Nieve";
+import MusicaNavidad from "../components/MusicaNavidad";
 import fotoLesvy from "../../assets/Lesvy.png";
 import fotoLeonela from "../../assets/Leonela.png";
 import "./Login.css";
@@ -131,6 +132,7 @@ export default function Login() {
   return (
     <div className="login-page">
       <Nieve />
+      <MusicaNavidad />
       <div className="login-aros" aria-hidden="true" />
 
       <div className="login-doctoras">

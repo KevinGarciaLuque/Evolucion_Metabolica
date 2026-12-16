@@ -1,0 +1,16 @@
+.musica { position: fixed; left: 14px; bottom: 14px; z-index: 50; display: flex; align-items: center;
+  border-radius: 999px; }
+.musica.abierto { background: #fff; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); }
+.musica button { display: grid; place-items: center; border: none; cursor: pointer; padding: 0; }
+.musica-boton { width: 48px; height: 48px; flex: none; border-radius: 50%; color: #fff;
+  background: #c62828; border: 2px solid #fff !important; box-shadow: 0 4px 12px rgba(0, 0, 0, .3); }
+.musica-boton.sonando { animation: musica-pulso 1.6s ease-out infinite; }
+.musica-panel { display: flex; align-items: center; gap: 8px; padding: 0 14px 0 10px; }
+.musica-silencio { background: none; color: #c62828; }
+.musica-panel input { width: 110px; accent-color: #c62828; cursor: pointer; }
+.musica-panel span { min-width: 34px; font-size: 12px; font-weight: 700; color: #475569; text-align: right; }
+@keyframes musica-pulso {
+  from { box-shadow: 0 0 0 0 rgba(198, 40, 40, .55); }
+  to   { box-shadow: 0 0 0 14px rgba(198, 40, 40, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .musica-boton.sonando { animation: none; } }

@@ -6,6 +6,7 @@ import { getPaginaPublica } from "../api/publicApi";
 import PaginaWebVista from "./PaginaWebVista";
 import { ES_DOMINIO_RENACED_MX } from "../utils/dominios";
 import Nieve from "../components/Nieve";
+import MusicaNavidad from "../components/MusicaNavidad";
 
 // pais y sistema llegan por la dirección, o fijos cuando la página es la raíz de un dominio propio.
 export default function PaginaWebPublica(props) {
@@ -31,6 +32,7 @@ export default function PaginaWebPublica(props) {
     <>
       <PaginaWebVista pagina={pagina} onIniciarSesion={() => window.location.assign(pagina.login)} />
       <Nieve />
+      <MusicaNavidad />
     </>
   );
 }
