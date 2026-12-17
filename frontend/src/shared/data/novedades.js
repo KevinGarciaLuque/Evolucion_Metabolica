@@ -11,6 +11,16 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.49.0",
+    alcance: "mexico",
+    fecha: "2026-12-17",
+    titulo: "Excel de la clínica con todas las consultas",
+    cambios: [
+      "En Reportes, el botón Descargar Excel baja el listado de la clínica con una fila por cada consulta de cada paciente",
+      "La hoja Historial incluye todos los laboratorios, tratamientos, eventos y demás registros, cada uno con su fecha",
+    ],
+  },
+  {
     version: "1.48.0",
     alcance: "mexico",
     fecha: "2026-12-16",

@@ -3,7 +3,7 @@ import { hoyISO } from "../../../../shared/utils/zonaHoraria";
 import RenacedLayout from "../components/RenacedLayout";
 import AtencionesPorPeriodo from "../components/AtencionesPorPeriodo";
 import ExcelPorPaciente from "../components/ExcelPorPaciente";
-import { descargarExcel, descargarCSV, descargarPDF, descargarReporteClinica, getUnidadesPaciente } from "../api/renacedApi";
+import { descargarExcel, descargarCSV, descargarPDF, descargarReporteClinica, descargarListadoClinica, getUnidadesPaciente } from "../api/renacedApi";
 import { useRenacedAuth } from "../context/RenacedAuthContext";
 import { descargarBlob } from "../utils/descargas";
 import { HiOutlineArrowDownTray, HiOutlineBuildingOffice2, HiOutlineFolderArrowDown } from "react-icons/hi2";
@@ -63,6 +63,15 @@ export default function RenacedReportes() {
       "No se pudo generar el reporte de la clínica");
   }
 
+  // Listado en Excel: todas las consultas de los pacientes de la clínica
+  function descargarListado() {
+    const id = esAdmin ? clinicaId : usuario?.unidad_servicio_id;
+    const nombre = clinicas.find((c) => String(c.id) === String(id))?.nombre || "Mi clinica";
+    descargar("listado", () => descargarListadoClinica(id),
+      `${nombre.replace(/[\\/:*?"<>|]+/g, " ").trim()}_${hoyISO()}.xlsx`,
+      "No se pudo generar el Excel de la clínica");
+  }
+
   return (
     <RenacedLayout>
       <div className="page-header">
@@ -84,8 +93,8 @@ export default function RenacedReportes() {
             <header className="rep-card-head">
               <span className="rep-icono"><HiOutlineBuildingOffice2 size={22} /></span>
               <div>
-                <h2>Estadístico por clínica</h2>
-                <p>PDF con los indicadores de {esAdmin ? "la clínica que elijas" : "tu clínica"}.</p>
+                <h2>Reportes por clínica</h2>
+                <p>PDF de indicadores o Excel con todas las consultas y el historial de {esAdmin ? "la clínica que elijas" : "tu clínica"}.</p>
               </div>
             </header>
             <div className="rep-fila">
@@ -102,6 +111,14 @@ export default function RenacedReportes() {
               >
                 <HiOutlineArrowDownTray size={16} />
                 {descargando === "clinica" ? "Generando…" : "Descargar PDF"}
+              </button>
+              <button
+                className="btn btn-outline"
+                onClick={descargarListado}
+                disabled={descargando !== null || !(esAdmin ? clinicaId : usuario?.unidad_servicio_id)}
+              >
+                <HiOutlineArrowDownTray size={16} />
+                {descargando === "listado" ? "Generando…" : "Descargar Excel"}
               </button>
             </div>
           </section>

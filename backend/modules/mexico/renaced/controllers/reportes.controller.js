@@ -4,6 +4,7 @@ import { exportarCSVStream, iniciarExcel, obtenerTrabajo, trabajosActivos } from
 import { hoyEn, fechaLargaEn } from "../../../../shared/utils/zonaHoraria.js";
 import { unidadPermitida } from "../middlewares/scopeClinica.js";
 import { armarExpedienteExcel } from "../services/expedienteExcel.js";
+import { escribirListadoClinica } from "../services/listadoClinicaExcel.js";
 import { buscarAtenciones, escribirAtencionesExcel } from "../services/atencionesExcel.js";
 
 // "Hoy" según la zona horaria del país del usuario (no la del servidor, que está en UTC)
@@ -294,6 +295,36 @@ export const exportarPDF = async (req, res) => {
     nombreClinica = clinica?.nombre || null;
   }
   await generarReportePDF(req, res, { unidadId, nombreClinica });
+};
+
+// ── Listado de una clínica (mismo formato que el del sistema anterior) ───────
+// GET /reportes/clinica/:unidad_id/listado — una fila por consulta.
+export const exportarListadoClinica = async (req, res) => {
+  try {
+    const unidadId = Number(req.params.unidad_id);
+    if (!Number.isInteger(unidadId) || unidadId <= 0) {
+      return res.status(400).json({ error: "unidad_id inválido" });
+    }
+    if (!unidadPermitida(req.alcance, unidadId)) {
+      return res.status(403).json({ error: "No tienes acceso al reporte de otra clínica" });
+    }
+    const [[clinica]] = await req.db.query("SELECT id, nombre FROM unidad_servicio_salud WHERE id = ?", [unidadId]);
+    if (!clinica) return res.status(404).json({ error: "Clínica no encontrada" });
+
+    const hoy = hoyEn(await zonaDe(req));
+    const archivo = `${clinica.nombre.replace(/[\\/:*?"<>|]+/g, " ").trim()}_${hoy}.xlsx`;
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.setHeader("Content-Disposition",
+      `attachment; filename="listado_${hoy}.xlsx"; filename*=UTF-8''${encodeURIComponent(archivo)}`);
+    await escribirListadoClinica(req.db, {
+      unidadId, clinica: clinica.nombre, hoy, nombreHoja: `list_${hoy}`,
+      anonimo: !!req.alcance.anonimo, salida: res,
+    });
+  } catch (err) {
+    console.error(err);
+    if (!res.headersSent) res.status(500).json({ error: "Error al generar el Excel de la clínica" });
+    else res.destroy(); // archivo a medias: se corta la descarga para que no parezca completo
+  }
 };
 
 // ── Reporte por clínica ───────────────────────────────────────────────────────

@@ -220,6 +220,8 @@ export const descargarCSV   = () => api.get(`${BASE}/reportes/csv`,   { response
 export const descargarPDF   = () => api.get(`${BASE}/reportes/pdf`,   { responseType: "blob" });
 export const descargarReporteClinica = (unidadId) =>
   api.get(`${BASE}/reportes/clinica/${unidadId}`, { responseType: "blob" });
+export const descargarListadoClinica = (unidadId) =>
+  api.get(`${BASE}/reportes/clinica/${unidadId}/listado`, { responseType: "blob", timeout: 10 * 60 * 1000 });
 
 // ── Consentimientos firmados (aviso de privacidad y consentimiento informado) ──
 export const getConsentimientos = (pacId) => api.get(`${BASE}/pacientes/${pacId}/consentimientos`);

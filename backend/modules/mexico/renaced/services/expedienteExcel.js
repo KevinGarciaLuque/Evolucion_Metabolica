@@ -47,7 +47,7 @@ const CATALOGOS = {
 };
 
 // Columnas internas del sistema: nunca van al Excel
-const INTERNAS = new Set([
+export const INTERNAS = new Set([
   "id", "paciente_id", "consulta_id", "usuario_id", "laboratorio_id", "tratamiento_id", "ajuste_id",
   "unidad_servicio_id", "tratamiento_cve_origen", "archivo", "archivo_pdf", "hash_sha256", "tamano",
   "texto_extraido", "extras", "origen_cve", "aviso_ruta", "consentimiento_ruta",
@@ -58,7 +58,7 @@ const IDENTIDAD = new Set([
   "expediente", "iniciales", "nombre", "ap_pat", "ap_mat", "curp", "fecha_nacimiento", "telefonos", "email",
   "calle_num", "colonia", "codigo_postal", "municipio_nacimiento", "defuncion_folio",
 ]);
-const TEXTO_LIBRE = new Set([
+export const TEXTO_LIBRE = new Set([
   "observaciones", "observacion", "comentarios", "descripcion", "hallazgos", "conclusion", "sugerencia",
   "indicacion", "tecnica", "motivo", "titulo", "nombre_original", "ultrasonografista", "educador",
 ]);
@@ -75,7 +75,7 @@ const PALABRAS = {
   filtracion: "filtración", clinica: "clínica", medico: "médico", fisica: "física", duracion: "duración",
   minimo: "mínimo", maximo: "máximo", observacion: "observación", descripcion: "descripción", id: "",
 };
-const etiqueta = (col) => {
+export const etiqueta = (col) => {
   if (ETIQUETAS[col]) return ETIQUETAS[col];
   const s = col.split("_").map((p) => PALABRAS[p] ?? p).filter(Boolean).join(" ");
   return s.charAt(0).toUpperCase() + s.slice(1);
@@ -84,7 +84,7 @@ const etiqueta = (col) => {
 const vacio = (v) => v === null || v === undefined || v === "";
 
 // [título de la sección, tabla, orden]
-const SECCIONES = [
+export const SECCIONES = [
   ["Diagnóstico", "diagnostico", "fecha_captura DESC"],
   ["Reclasificaciones", "reclasificacion", "fecha DESC"],
   ["Consultas", "consulta", "fecha_consulta DESC"],
@@ -137,7 +137,7 @@ async function leerSeccion(db, tabla, orden, pacienteId) {
 }
 
 /** Devuelve el traductor de una celda según su columna. */
-async function crearTraductor(db) {
+export async function crearTraductor(db) {
   const cache = new Map();
   const mapa = async (clave, sql) => {
     if (!cache.has(clave)) {
