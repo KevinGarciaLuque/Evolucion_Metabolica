@@ -11,6 +11,18 @@
 // Cada país ve en el panel las entradas "global" + las suyas. La versión (VERSION) es una sola para todos.
 export const NOVEDADES = [
   {
+    version: "1.48.0",
+    alcance: "mexico",
+    fecha: "2026-12-16",
+    titulo: "Varias consultas a la vez, borradores y edición",
+    cambios: [
+      "Abre varios pacientes en pestañas y agrega otro con el botón +",
+      "La consulta se guarda sola como borrador: puedes terminarla después, incluso al día siguiente",
+      "Botón Editar en el historial para corregir una consulta ya guardada",
+      "Ahora se pueden leer PDF que vienen como imagen (notas de evolución de DataHealth): revisa los datos leídos",
+    ],
+  },
+  {
     version: "1.47.1",
     alcance: "global",
     fecha: "2026-12-16",

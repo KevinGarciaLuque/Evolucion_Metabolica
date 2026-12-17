@@ -11,6 +11,7 @@ const GRUPOS = [
   ["Vida diaria", ["Ejercicio", "Cuidado de los pies", "Escuela y trabajo", "Viajes", "Apoyo emocional", "Embarazo y salud sexual"]],
 ];
 const OTRA = "__otra__";
+export const TEMAS_CATALOGO = new Set(GRUPOS.flatMap(([, lista]) => lista));
 
 export function TemasEducacion({ temas = [], otro = "", onChange }) {
   const alternar = (t) => onChange({ temas: temas.includes(t) ? temas.filter((x) => x !== t) : [...temas, t], otro });

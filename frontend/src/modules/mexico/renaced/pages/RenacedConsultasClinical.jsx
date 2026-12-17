@@ -3,8 +3,7 @@ import { nombrePaciente, esSoloLectura } from "../utils/perfiles";
 import { useRenacedAuth } from "../context/RenacedAuthContext";
 import { hoyISO } from "../../../../shared/utils/zonaHoraria";
 import EncabezadoPaciente, { EnlaceEncabezado } from "../components/EncabezadoPaciente";
-import { useParams, Link } from "react-router-dom";
-import RenacedLayout from "../components/RenacedLayout";
+import { Link } from "react-router-dom";
 import HojaConsulta from "../components/HojaConsulta";
 import SeccionAcordeon from "../components/SeccionAcordeon";
 import ImportarHistoriaClinica from "../components/ImportarHistoriaClinica";
@@ -106,8 +105,8 @@ function Feedback({ ok, error }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-export default function RenacedConsultasClinical() {
-  const { pacienteId } = useParams();
+// Consulta de un paciente. La muestra RenacedConsultasPestanas, una por pestaña abierta.
+export default function ConsultaPaciente({ pacienteId, editar = null, onFinEdicion, onNombre, onBorrador }) {
   const [paciente, setPaciente] = useState(null);
   const [cargando, setCargando] = useState(true);
   const { usuario } = useRenacedAuth();
@@ -381,8 +380,12 @@ export default function RenacedConsultasClinical() {
     await deleteReclasificacion(pacienteId, id); cargarRecl();
   }
 
-  if (cargando) return <RenacedLayout><div className="loading">Cargando paciente…</div></RenacedLayout>;
-  if (!paciente) return <RenacedLayout><div className="card" style={{ color: "#dc2626" }}>Paciente no encontrado</div></RenacedLayout>;
+  // El nombre rotula la pestaña; al pedir editar una consulta se muestra la hoja
+  useEffect(() => { if (paciente) onNombre?.(nombrePaciente(paciente)); }, [paciente]);
+  useEffect(() => { if (editar) setVista("consulta"); }, [editar]);
+
+  if (cargando) return <div className="loading">Cargando paciente…</div>;
+  if (!paciente) return <div className="card" style={{ color: "#dc2626" }}>Paciente no encontrado</div>;
 
   const p = paciente;
   const nombreCompleto = nombrePaciente(p);
@@ -394,7 +397,7 @@ export default function RenacedConsultasClinical() {
   const esLADA  = String(p.diagnostico?.tipo_diabetes_otra_id) === "2";
 
   return (
-    <RenacedLayout>
+    <>
       {/* ── Header paciente ─────────────────────────────────────────────────── */}
       <EncabezadoPaciente
         nombre={nombreCompleto}
@@ -423,8 +426,14 @@ export default function RenacedConsultasClinical() {
       {vista === "historial" && <HistorialConsultas pacienteId={pacienteId} />}
       {vista === "documentos" && <DocumentosPaciente pacienteId={pacienteId} recarga={recargaDocs} />}
 
-      {vista === "consulta" && (
-        <>
+      {vista === "consulta" && editar && (
+        <HojaConsulta key={`editar-${editar}`} edicionId={editar} paciente={paciente} pacienteId={pacienteId} cats={cats}
+          onSalirEdicion={(guardado) => { onFinEdicion?.(); if (guardado) setVista("historial"); }} />
+      )}
+
+      {/* La captura se oculta (no se desmonta) al ver otra vista, para no perder lo escrito */}
+      {!soloLectura && (
+        <div style={{ display: vista === "consulta" && !editar ? undefined : "none" }}>
         <ResumenPaciente paciente={paciente} pacienteId={pacienteId} patologias={patList} />
         <ImportarHistoriaClinica pacienteId={pacienteId} onImportar={(d) => { if (d.documento) setRecargaDocs((n) => n + 1); return importarHistoria(d); }}
           fuentes={[{ texto: "Importar PDF (historia, nota o receta)", leer: async (archivo, id) => {
@@ -433,7 +442,7 @@ export default function RenacedConsultasClinical() {
             catch (err) { if (err.response?.status !== 422) throw err; return escanearHistoriaClinicaPDF(archivo, id); }
           } }]}
           ayuda="Se leen los datos del PDF y se llenan los campos vacíos. No se guarda nada hasta que tú guardes cada apartado. Se detecta solo si es historia clínica, nota de evolución o receta; las notas y recetas se archivan en la pestaña Documentos." />
-        <HojaConsulta ref={hojaRef} paciente={paciente} pacienteId={pacienteId} cats={cats} fichaPrimero={sinDiagnostico}>
+        <HojaConsulta ref={hojaRef} paciente={paciente} pacienteId={pacienteId} cats={cats} fichaPrimero={sinDiagnostico} onBorrador={onBorrador}>
 
           {/* ═══════ GRUPO 2 · Ficha del paciente ═══════ */}
           <div style={grupoTitulo}>Ficha del paciente <span style={grupoSub}>· se actualiza; cada apartado se guarda con su botón</span></div>
@@ -915,8 +924,8 @@ export default function RenacedConsultasClinical() {
             </form>
           </SeccionAcordeon>
         </HojaConsulta>
-        </>
+        </div>
       )}
-    </RenacedLayout>
+    </>
   );
 }

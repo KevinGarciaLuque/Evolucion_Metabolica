@@ -6,6 +6,7 @@ import { resolverAlcanceClinica, verificarAccesoPaciente, soloLecturaConsultaNac
 import renacedAuthRoutes from "./routes/auth.routes.js";
 import renacedPacientesRoutes from "./routes/pacientes.routes.js";
 import renacedConsultasRoutes from "./routes/consultas.routes.js";
+import { misBorradores } from "./controllers/borradores.controller.js";
 import renacedLaboratorioRoutes from "./routes/laboratorio.routes.js";
 import renacedUltrasonidosRoutes from "./routes/ultrasonidos.routes.js";
 import renacedHistoriaClinicaRoutes from "./routes/historiaClinica.routes.js";
@@ -53,6 +54,7 @@ export function montar(app) {
   );
 
   app.use("/api/renaced/pacientes", renacedPacientesRoutes);
+  app.get("/api/renaced/borradores", verificarToken, resolverTenantDB, resolverAlcanceClinica, misBorradores);
   app.use("/api/renaced/pacientes/:paciente_id/consultas", renacedConsultasRoutes);
   app.use("/api/renaced/pacientes/:paciente_id/laboratorio", renacedLaboratorioRoutes);
   app.use("/api/renaced/pacientes/:paciente_id/ultrasonidos", renacedUltrasonidosRoutes);

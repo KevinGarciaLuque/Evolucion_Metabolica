@@ -8,7 +8,10 @@ import {
   getHistorialConsultas,
   getMedicoActual,
   getMedicosConsulta,
+  getConsultaParaEditar,
+  updateHojaConsulta,
 } from "../controllers/consultas.controller.js";
+import { getBorrador, guardarBorrador, borrarBorrador } from "../controllers/borradores.controller.js";
 
 const router = Router({ mergeParams: true });
 
@@ -20,5 +23,10 @@ router.get("/medicos", getMedicosConsulta); // para elegir el médico de la cons
 router.get("/historial", getHistorialConsultas); // visitas agrupadas por fecha (incluye datos del sistema anterior)
 router.post("/",  createConsulta);
 router.post("/hoja", createHojaConsulta); // consulta completa: visita + secciones con datos
+router.get("/borrador", getBorrador);       // consulta a medio capturar del usuario
+router.put("/borrador", guardarBorrador);
+router.delete("/borrador", borrarBorrador);
+router.get("/:consulta_id(\\d+)/edicion", getConsultaParaEditar);
+router.put("/:consulta_id(\\d+)/hoja", updateHojaConsulta);
 
 export default router;

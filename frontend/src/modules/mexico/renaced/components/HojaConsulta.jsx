@@ -1,6 +1,6 @@
 import { temasDe } from "../utils/temasEducacion";
-import { TemasEducacion, SelectorEducador } from "./CamposEducacion";
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from "react";
+import { TemasEducacion, SelectorEducador, TEMAS_CATALOGO } from "./CamposEducacion";
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { LuScanText } from "react-icons/lu";
 import { llenarVacios, resumen } from "../utils/historiaClinica";
 import AnalizandoOverlay, { conAnimacion, ANALISIS_LABORATORIO } from "../../../../shared/components/AnalizandoOverlay";
@@ -20,7 +20,10 @@ import TratamientoNoInsulinico from "./TratamientoNoInsulinico";
 import ToxicomaniasCampos from "./ToxicomaniasCampos";
 import EventosAgudosCampos from "./EventosAgudosCampos";
 import { AGUDOS_INIT, armarEventos } from "../utils/eventosAgudos";
-import { escanearExamenPDF, createHojaConsulta, getConsultas, getToxicomanias, getMedicoActual, getMedicosConsulta } from "../api/renacedApi";
+import {
+  escanearExamenPDF, createHojaConsulta, getConsultas, getToxicomanias, getMedicoActual, getMedicosConsulta,
+  getBorrador, saveBorrador, deleteBorrador, getConsultaParaEditar, updateHojaConsulta,
+} from "../api/renacedApi";
 
 const C = { violet: "#6366f1", green: "#22c55e", slate: "#64748b" };
 
@@ -96,8 +99,22 @@ function mezclarLista(actual, nueva, clave) {
   return { lista, llenados, respetados };
 }
 
+/** Datos guardados (borrador o consulta) encima del formulario vacío, sin perder los campos que no traigan. */
+function combinar(base, parcial = {}) {
+  const f = { ...base };
+  for (const k of Object.keys(base)) f[k] = { ...base[k], ...(parcial[k] || {}) };
+  if (!f.trat.insulinas?.length) f.trat.insulinas = INIT.trat.insulinas;
+  // Un tema escrito a mano va en su casilla de «otro tema»
+  const libre = !f.edu.otro_tema && (f.edu.temas || []).find((t) => !TEMAS_CATALOGO.has(t));
+  if (libre) f.edu = { ...f.edu, temas: f.edu.temas.filter((t) => t !== libre), otro_tema: libre };
+  return f;
+}
+const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const horaDe = (d) => new Date(d).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+
+// `edicionId`: corrige una consulta ya guardada (sin borrador; solo se envían las secciones modificadas).
 // `children` = Ficha del paciente y Casos especiales; `fichaPrimero` los muestra antes de "Consulta de hoy".
-const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, cats, children, fichaPrimero = false }, ref) {
+const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, cats, children, fichaPrimero = false, edicionId = null, onSalirEdicion, onBorrador }, ref) {
   const [fecha, setFecha] = useState(hoy());
   const [abiertas, setAbiertas] = useState({});
   const [f, setF] = useState(INIT);
@@ -112,15 +129,113 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
   const [medicos, setMedicos] = useState([]);
   const [medicoElegido, setMedicoElegido] = useState(""); // vacío = el del usuario
   const [confirmarMedico, setConfirmarMedico] = useState(false);
-  const medicoCurp = medicoElegido || medico?.curp || "";
-  const medicoAjeno = !!medicoElegido && medicoElegido !== medico?.curp;
+  const [original, setOriginal] = useState(null);   // edición: cómo estaba la consulta al abrirla
+  const [listo, setListo] = useState(false);        // ya se cargó lo guardado: antes no se autoguarda
+  const [errorCarga, setErrorCarga] = useState("");
+  const [borrador, setBorrador] = useState(null);   // { hora, estado: "guardado" | "guardando" | "error" }
+  const pendiente = useRef(null);                   // borrador que aún no se envía
+  const cola = useRef(Promise.resolve());           // los guardados van en orden
+  const temporizador = useRef(null);
+  const medicoCurp = medicoElegido || (edicionId ? original?.medico_curp : medico?.curp) || "";
+  const medicoAjeno = !edicionId && !!medicoElegido && medicoElegido !== medico?.curp;
 
   useEffect(() => {
     getConsultas(pacienteId).then((r) => setUltima(r.data?.[0] || null)).catch(() => {});
-    cargarTox();
     getMedicosConsulta(pacienteId).then((r) => setMedicos(r.data || [])).catch(() => {});
     getMedicoActual(pacienteId).then((r) => setMedico(r.data || null)).catch(() => setMedico(null));
+    cargarInicial();
   }, [pacienteId]);
+
+  async function cargarInicial() {
+    const tox = await leerTox();
+    setToxOriginal(tox);
+    const base = { ...INIT, tox };
+    try {
+      if (edicionId) {
+        const { data } = await getConsultaParaEditar(pacienteId, edicionId);
+        const cargada = combinar(base, data.f);
+        const muestra = !!data.f.lab?.fecha_muestra;
+        setF(cargada); setFecha(data.fecha); setOtraFechaLab(muestra);
+        setOriginal({ f: cargada, fecha: data.fecha, medico_curp: data.medico_curp, otraFechaLab: muestra });
+        setAbiertas({ visita: true });
+      } else {
+        const { data } = await getBorrador(pacienteId);
+        const d = data?.datos;
+        if (d) {
+          setF(combinar(base, d.f)); setFecha(d.fecha || hoy()); setAbiertas(d.abiertas || {});
+          setOtraFechaLab(!!d.otraFechaLab); setMedicoElegido(d.medicoElegido || "");
+          setBorrador({ hora: data.actualizado_en, estado: "guardado", recuperado: true });
+          onBorrador?.(true);
+        } else {
+          setF(base);
+        }
+      }
+      setListo(true);
+    } catch (err) {
+      // Sin saber qué había guardado no se autoguarda: se podría encimar un borrador
+      setErrorCarga(err.response?.data?.error || (edicionId ? "No se pudo abrir la consulta" : "No se pudo revisar si había un borrador: recarga la página antes de capturar"));
+    }
+  }
+
+  // ── Borrador ──
+  const armarBorrador = () => {
+    const { tox, ...resto } = f;
+    return { fecha, f: igual(tox, toxOriginal) ? resto : f, abiertas, otraFechaLab, medicoElegido };
+  };
+  const hayCaptura = !igual(f, { ...INIT, tox: toxOriginal });
+
+  function enviarBorrador() {
+    clearTimeout(temporizador.current);
+    const datos = pendiente.current;
+    if (!datos) return cola.current;
+    pendiente.current = null;
+    setBorrador((b) => ({ ...b, estado: "guardando" }));
+    cola.current = cola.current.then(() => saveBorrador(pacienteId, datos))
+      .then(() => { setBorrador({ hora: new Date(), estado: "guardado" }); onBorrador?.(true); })
+      .catch(() => { pendiente.current = pendiente.current || datos; setBorrador((b) => ({ ...b, estado: "error" })); });
+    return cola.current;
+  }
+  const enviarRef = useRef(enviarBorrador);
+  enviarRef.current = enviarBorrador;
+
+  // Autoguardado: poco después de dejar de escribir
+  useEffect(() => {
+    if (edicionId || !listo || resultado || (!hayCaptura && !borrador)) return;
+    pendiente.current = armarBorrador();
+    clearTimeout(temporizador.current);
+    temporizador.current = setTimeout(() => enviarRef.current(), 1500);
+  }, [f, fecha, otraFechaLab, medicoElegido, listo]);
+
+  function guardarBorradorAhora() {
+    pendiente.current = armarBorrador();
+    enviarBorrador();
+  }
+
+  async function descartarBorrador() {
+    if (!window.confirm("¿Descartar el borrador? Se borra lo capturado en esta consulta.")) return;
+    clearTimeout(temporizador.current);
+    pendiente.current = null;
+    await cola.current;
+    try { await deleteBorrador(pacienteId); } catch { return setError("No se pudo descartar el borrador"); }
+    setBorrador(null); onBorrador?.(false);
+    limpiar();
+  }
+
+  // Al cerrar la pestaña del paciente se envía lo pendiente; al cerrar el navegador se avisa
+  const sinGuardar = useRef(false);
+  sinGuardar.current = edicionId
+    ? !!original && (!igual(f, original.f) || fecha !== original.fecha || !!medicoElegido)
+    : !!pendiente.current;
+  useEffect(() => {
+    const avisar = (e) => {
+      if (!sinGuardar.current && !pendiente.current) return;
+      enviarRef.current();
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", avisar);
+    return () => { window.removeEventListener("beforeunload", avisar); enviarRef.current(); };
+  }, []);
 
   // Historia clínica (PDF): llena lo vacío de Visita, Laboratorio, Tratamiento, Estilo de vida y Toxicomanías sin pisar lo capturado
   useImperativeHandle(ref, () => ({
@@ -156,13 +271,11 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
     },
   }), [f, fecha]);
 
-  function cargarTox() {
-    getToxicomanias(pacienteId).then((r) => {
+  function leerTox() {
+    return getToxicomanias(pacienteId).then((r) => {
       const t = r.data?.[0];
-      const base = t ? Object.fromEntries(Object.keys(INIT.tox).map((k) => [k, t[k] ?? ""])) : INIT.tox;
-      setToxOriginal(base);
-      setF((p) => ({ ...p, tox: base }));
-    }).catch(() => {});
+      return t ? Object.fromEntries(Object.keys(INIT.tox).map((k) => [k, t[k] ?? ""])) : INIT.tox;
+    }).catch(() => INIT.tox);
   }
 
   const set = (sec, campo, valor) => setF((p) => ({ ...p, [sec]: { ...p[sec], [campo]: valor } }));
@@ -232,6 +345,42 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
   const llenoEventos = Object.values(f.agudos).some(lleno);
   const totalConDatos = [llenoVisita, llenoLab, llenoTrat, llenoEval, llenoEstilo || llenoEdu, llenoTox, llenoEventos].filter(Boolean).length;
 
+  const datosVisita = () => ({ ...f.visita, estatura: estCm > 0 ? (estCm / 100).toFixed(3) : "", imc, indice_cc: icc, ica });
+  const datosLab = () => ({
+    ...f.lab,
+    ...Object.fromEntries(LAB_CAMPOS.filter(([, n]) => f.lab[n] === ".").map(([, n]) => [n, ""])),
+    fecha_muestra: otraFechaLab ? f.lab.fecha_muestra : "",
+  });
+
+  // Corrección: solo viajan las secciones que se modificaron
+  async function guardarCambios() {
+    setError("");
+    if (!fecha) return setError("La fecha de la consulta es obligatoria");
+    const cambio = (sec) => !igual(f[sec], original.f[sec]);
+    if (cambio("edu") && !llenoEdu && lleno(f.edu.observaciones)) return setError("En Educación indica el tema de la sesión");
+    setGuardando(true);
+    try {
+      await updateHojaConsulta(pacienteId, edicionId, {
+        fecha_consulta: fecha,
+        ...(medicoElegido && medicoElegido !== original.medico_curp ? { medico_curp: medicoElegido } : {}),
+        ...(cambio("visita") ? { visita: datosVisita() } : {}),
+        ...(cambio("lab") || otraFechaLab !== original.otraFechaLab ? { laboratorio: datosLab() } : {}),
+        ...(cambio("trat") ? { tratamiento: f.trat } : {}),
+        ...(cambio("evalu") ? { evaluacion: f.evalu } : {}),
+        ...(cambio("edu") ? { educacion: { ...f.edu, temas: temasDe(f.edu.temas, f.edu.otro_tema) } } : {}),
+        ...(cambio("estilo") ? { estilo_vida: f.estilo } : {}),
+        ...(cambio("tox") ? { toxicomanias: f.tox } : {}),
+        ...(cambio("agudos") ? armarEventos(f.agudos, fecha) : {}),
+      });
+      sinGuardar.current = false;
+      onSalirEdicion?.(true);
+    } catch (err) {
+      setError(err.response?.data?.error || "No se pudo guardar la consulta");
+    } finally {
+      setGuardando(false);
+    }
+  }
+
   async function guardar(confirmado = false) {
     setError("");
     if (!fecha) return setError("La fecha de la consulta es obligatoria");
@@ -240,16 +389,16 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
     if (medicoAjeno && confirmado !== true) return setConfirmarMedico(true);
     setConfirmarMedico(false);
     setGuardando(true);
+    // Un autoguardado que llegara después de finalizar volvería a crear el borrador
+    clearTimeout(temporizador.current);
+    pendiente.current = null;
+    await cola.current;
     try {
       const payload = {
         medico_curp: medicoCurp,
         fecha_consulta: fecha,
-        visita: { ...f.visita, estatura: estCm > 0 ? (estCm / 100).toFixed(3) : "", imc, indice_cc: icc, ica },
-        laboratorio: llenoLab ? {
-          ...f.lab,
-          ...Object.fromEntries(LAB_CAMPOS.filter(([, n]) => f.lab[n] === ".").map(([, n]) => [n, ""])),
-          fecha_muestra: otraFechaLab ? f.lab.fecha_muestra : "",
-        } : null,
+        visita: datosVisita(),
+        laboratorio: llenoLab ? datosLab() : null,
         tratamiento: llenoTrat ? f.trat : null,
         evaluacion: llenoEval ? f.evalu : null,
         educacion: llenoEdu ? { ...f.edu, temas: temasDe(f.edu.temas, f.edu.otro_tema) } : null,
@@ -259,6 +408,7 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
       };
       const { data } = await createHojaConsulta(pacienteId, payload);
       setResultado(data);
+      setBorrador(null); onBorrador?.(false);
     } catch (err) {
       setError(err.response?.data?.error || "No se pudo guardar la consulta");
     } finally {
@@ -266,9 +416,14 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
     }
   }
 
-  function nuevaConsulta() {
+  function limpiar() {
     setF({ ...INIT, tox: toxOriginal }); setAbiertas({}); setOtraFechaLab(false); setResultado(null); setFecha(hoy()); setError(""); setMedicoElegido("");
-    cargarTox();
+    setEscaneo({ cargando: false, error: "", ok: null, avisos: [] });
+  }
+
+  function nuevaConsulta() {
+    limpiar();
+    leerTox().then((tox) => { setToxOriginal(tox); setF((p) => ({ ...p, tox })); });
     getConsultas(pacienteId).then((r) => setUltima(r.data?.[0] || null)).catch(() => {});
   }
 
@@ -302,11 +457,33 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
 
   const imcAnterior = ultima?.imc;
 
+  if (errorCarga) {
+    return (
+      <div className="card" style={{ borderLeft: "4px solid #ef4444", color: "#b91c1c" }}>
+        {errorCarga}
+        {edicionId && <button className="btn btn-secondary btn-sm" style={{ marginLeft: 12 }} onClick={() => onSalirEdicion?.(false)}>Volver</button>}
+      </div>
+    );
+  }
+  if (!listo) return <div className="loading">Cargando…</div>;
+
   return (
     <div>
+      {edicionId && (
+        <div className="card" style={{ borderLeft: "4px solid #f59e0b", padding: "10px 14px", marginBottom: 10, fontSize: 14 }}>
+          <strong>Editando la consulta del {original.fecha}.</strong> Solo se modifica lo que cambies.
+        </div>
+      )}
+      {!edicionId && borrador?.recuperado && (
+        <div className="card" style={{ borderLeft: "4px solid #6366f1", padding: "10px 14px", marginBottom: 10, fontSize: 14 }}>
+          Se recuperó el <strong>borrador</strong> del {new Date(borrador.hora).toLocaleDateString("es-MX")}. Todavía no está en el historial: complétalo y finaliza la consulta.
+        </div>
+      )}
+
       {/* Barra fija: fecha + guardar */}
       <div style={{
-        position: "sticky", top: 0, zIndex: 15, background: "rgba(241,245,249,.94)", backdropFilter: "blur(6px)",
+        position: "sticky", top: 58, zIndex: 15, // debajo del encabezado fijo (58 px)
+        background: "rgba(241,245,249,.94)", backdropFilter: "blur(6px)",
         padding: "10px 0 12px", marginBottom: 6, display: "flex", alignItems: "flex-end", gap: 14, flexWrap: "wrap",
       }}>
         <div style={{ minWidth: 190 }}>
@@ -317,7 +494,7 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
         </div>
         <div style={{ flex: 1, minWidth: 160, fontSize: 12.5, color: C.slate }}>
           {ultima ? <>Última consulta: <strong>{String(ultima.fecha_consulta).slice(0, 10)}</strong>{imcAnterior ? ` · IMC ${imcAnterior}` : ""}</> : "Sin consultas previas"}
-          <div>Abre una sección para capturar; las que queden vacías no se guardan.</div>
+          <div>{edicionId ? "Abre la sección que quieras corregir." : "Abre una sección para capturar; las que queden vacías no se guardan."}</div>
           {medico === null && !medicoElegido && (
             <div style={{ color: "#b45309" }}>⚠ Tu usuario no está vinculado a un médico: elige uno o la consulta se guardará sin médico.</div>
           )}
@@ -325,9 +502,29 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
             <SelectorMedico medicos={medicos} propio={medico} valor={medicoCurp} onChange={setMedicoElegido} />
           )}
         </div>
-        <button className="btn btn-primary" disabled={guardando} onClick={() => guardar()} style={{ padding: "10px 24px", fontWeight: 700 }}>
-          {guardando ? "Guardando…" : `Guardar consulta${totalConDatos ? ` (${totalConDatos})` : ""}`}
-        </button>
+        {edicionId ? (
+          <div style={{ display: "flex", gap: 8 }}>
+            <button className="btn btn-secondary" disabled={guardando} onClick={() => { if (!sinGuardar.current || window.confirm("¿Salir sin guardar los cambios?")) onSalirEdicion?.(false); }}>Cancelar</button>
+            <button className="btn btn-primary" disabled={guardando} onClick={guardarCambios} style={{ padding: "10px 24px", fontWeight: 700 }}>
+              {guardando ? "Guardando…" : "Guardar cambios"}
+            </button>
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
+              {borrador && <button type="button" className="btn btn-secondary" disabled={guardando} onClick={descartarBorrador}>Descartar</button>}
+              <button type="button" className="btn btn-secondary" disabled={guardando || (!hayCaptura && !borrador)} onClick={guardarBorradorAhora}>Guardar borrador</button>
+              <button className="btn btn-primary" disabled={guardando} onClick={() => guardar()} style={{ padding: "10px 24px", fontWeight: 700 }}>
+                {guardando ? "Guardando…" : `Finalizar consulta${totalConDatos ? ` (${totalConDatos})` : ""}`}
+              </button>
+            </div>
+            <div style={{ fontSize: 12, minHeight: 16, color: borrador?.estado === "error" ? "#b91c1c" : C.slate }}>
+              {borrador?.estado === "guardando" ? "Guardando borrador…"
+                : borrador?.estado === "error" ? "No se pudo guardar el borrador (revisa la conexión)"
+                : borrador ? `Borrador guardado a las ${horaDe(borrador.hora)}` : ""}
+            </div>
+          </div>
+        )}
       </div>
 
       {error && (
@@ -352,7 +549,7 @@ const HojaConsulta = forwardRef(function HojaConsulta({ paciente, pacienteId, ca
 
       {fichaPrimero && children}
 
-      <div style={grupoTitulo}>Consulta de hoy <span style={grupoSub}>· se guarda con la fecha de la consulta</span></div>
+      <div style={grupoTitulo}>{edicionId ? "Datos de la consulta" : "Consulta de hoy"} <span style={grupoSub}>· se guarda con la fecha de la consulta</span></div>
 
       {/* 1 · Visita */}
       <SeccionAcordeon icono={FiActivity} color="#6366f1" titulo="Visita" descripcion="Medidas corporales y presión arterial" abierta={!!abiertas.visita} onToggle={() => alternar("visita")} estado={llenoVisita}>

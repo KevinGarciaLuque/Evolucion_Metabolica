@@ -48,6 +48,8 @@ const COLUMNAS = [
   ["laboratorio", "rel_album_creat",     "DECIMAL(7,2) DEFAULT NULL"],
   ["laboratorio", "volumen_urinario",    "DECIMAL(7,2) DEFAULT NULL"],
   // Medidas corporales ampliadas de la consulta
+  ["consulta", "editado_por",        "INT UNSIGNED DEFAULT NULL"], // última corrección de una consulta ya guardada
+  ["consulta", "editado_en",         "DATETIME DEFAULT NULL"],
   ["consulta", "ica",                "DECIMAL(5,3) DEFAULT NULL"],
   ["consulta", "musculo_kg",         "DECIMAL(5,2) DEFAULT NULL"],
   ["consulta", "grasa_kg",           "DECIMAL(5,2) DEFAULT NULL"],
@@ -91,6 +93,27 @@ const INDICES = [
 
 // Tablas nuevas que no existen en el sistema anterior.
 const TABLAS = [
+  // Consulta a medio capturar: una por paciente y usuario. No es parte del expediente hasta que se finaliza.
+  `CREATE TABLE IF NOT EXISTS consulta_borrador (
+     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+     paciente_id BIGINT UNSIGNED NOT NULL,
+     usuario_id INT UNSIGNED NOT NULL,
+     fecha DATE DEFAULT NULL,
+     datos MEDIUMTEXT NOT NULL,
+     actualizado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+     UNIQUE KEY uq_pac_usr (paciente_id, usuario_id),
+     INDEX idx_usr (usuario_id)
+   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  // Cómo estaba una consulta antes de cada corrección
+  `CREATE TABLE IF NOT EXISTS consulta_edicion (
+     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+     consulta_id BIGINT UNSIGNED NOT NULL,
+     paciente_id BIGINT UNSIGNED NOT NULL,
+     usuario_id INT UNSIGNED DEFAULT NULL,
+     antes MEDIUMTEXT NOT NULL,
+     creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+     INDEX idx_consulta (consulta_id)
+   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   // Respuestas Sí / No de eventos agudos (un "No" no genera evento, pero debe quedar registrado).
   // `origen_cve` es el registro del sistema anterior, para no repetirlo al recuperar datos.
   `CREATE TABLE IF NOT EXISTS evento_cuestionario (

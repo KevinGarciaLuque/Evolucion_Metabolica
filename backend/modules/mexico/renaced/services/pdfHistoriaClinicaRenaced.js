@@ -1,12 +1,9 @@
 // Lee la "Historia clínica" que exporta la plataforma de Clínica EnDi (PDF de primera vez) y la
 // traduce a los campos de RENACED. NO guarda nada: devuelve lo reconocido para que la doctora lo revise.
 // Probado con un PDF real; si otro PDF trae etiquetas distintas, el campo queda vacío (no se inventa).
-import { createRequire } from "module";
-import fs from "fs";
+import { textoDePdf } from "./textoPdf.js";
 import { detectarInstituto, leerNotaInstituto } from "./pdfNotaInstitutoRenaced.js";
 
-const require = createRequire(import.meta.url);
-const { PDFParse } = require("pdf-parse");
 
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 const MESES3 = { ene: 1, feb: 2, mar: 3, abr: 4, may: 5, jun: 6, jul: 7, ago: 8, sep: 9, oct: 10, nov: 11, dic: 12 };
@@ -244,9 +241,8 @@ export function traducirHistoria(d) {
   return { ...r, avisos, no_importado };
 }
 
-export async function parsearHistoriaClinica(ruta) {
-  const parser = new PDFParse({ data: fs.readFileSync(ruta) });
-  const data = await parser.getText();
+export async function parsearHistoriaClinica(ruta, leido) {
+  const data = { text: (leido || await textoDePdf(ruta)).texto };
   if (detectarInstituto(data.text)) return leerNotaInstituto(data.text);   // Nota de evolución CE del INCMNSZ (paciente nuevo)
   const seg = segmentarHistoria(data.text);
   if (!seg.personal || !(seg.pat || seg.heredo || seg.auto)) {

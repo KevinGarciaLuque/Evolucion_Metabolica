@@ -1,8 +1,9 @@
 import { textoConsumo } from "../utils/consumo";
 import { PREGUNTAS, detalleEvento, textoRespuesta } from "../utils/eventosAgudos";
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { FiActivity, FiDroplet, FiHeart, FiShield, FiBookOpen, FiChevronDown, FiSun, FiWind, FiAlertTriangle } from "react-icons/fi";
+import { FiActivity, FiDroplet, FiHeart, FiShield, FiBookOpen, FiChevronDown, FiSun, FiWind, FiAlertTriangle, FiEdit2 } from "react-icons/fi";
 import { getHistorialConsultas } from "../api/renacedApi";
 import { lineasParametros } from "../utils/parametrosInsulina";
 
@@ -208,6 +209,7 @@ export default function HistorialConsultas({ pacienteId }) {
   const [error, setError] = useState("");
   const [abiertas, setAbiertas] = useState({});
   const [anio, setAnio] = useState("");
+  const navigate = useNavigate();
 
   useEffect(() => {
     setVisitas(null); setError("");
@@ -265,7 +267,8 @@ export default function HistorialConsultas({ pacienteId }) {
             <div key={v.fecha} style={{ position: "relative", marginBottom: 12 }}>
               <div style={{ position: "absolute", left: -23, top: 20, width: 12, height: 12, borderRadius: "50%", background: abierta ? C.violet : "#fff", border: `3px solid ${C.violet}` }} />
               <div style={{ background: "#fff", border: `1px solid ${abierta ? C.violet : "#e2e8f0"}`, borderRadius: 14, overflow: "hidden", boxShadow: abierta ? "0 6px 22px rgba(99,102,241,.13)" : "0 1px 3px rgba(0,0,0,.05)" }}>
-                <button type="button" onClick={() => alternar(v.fecha)} style={{ width: "100%", display: "flex", alignItems: "center", gap: 14, padding: "12px 16px", background: "none", border: "none", cursor: "pointer", textAlign: "left" }}>
+                <div style={{ display: "flex", alignItems: "center" }}>
+                <button type="button" onClick={() => alternar(v.fecha)} style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 14, padding: "12px 16px", background: "none", border: "none", cursor: "pointer", textAlign: "left" }}>
                   <div style={{ width: 52, textAlign: "center", flexShrink: 0, lineHeight: 1.1 }}>
                     <div style={{ fontSize: 22, fontWeight: 800, color: "#0f172a" }}>{f.dia}</div>
                     <div style={{ fontSize: 11, fontWeight: 700, color: C.violet, textTransform: "uppercase" }}>{f.mes} {f.anio}</div>
@@ -285,6 +288,13 @@ export default function HistorialConsultas({ pacienteId }) {
                   </div>
                   <motion.span animate={{ rotate: abierta ? 180 : 0 }} style={{ color: "#94a3b8", display: "flex" }}><FiChevronDown size={18} /></motion.span>
                 </button>
+                {v.puede_editar && (
+                  <button type="button" className="btn btn-secondary btn-sm" style={{ marginRight: 14, display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0 }}
+                    onClick={() => navigate(`/renaced/consultas/${pacienteId}?editar=${v.consulta_id}`)}>
+                    <FiEdit2 size={13} /> Editar
+                  </button>
+                )}
+                </div>
                 <AnimatePresence initial={false}>
                   {abierta && (
                     <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} style={{ overflow: "hidden", borderTop: "1px solid #f1f5f9" }}>

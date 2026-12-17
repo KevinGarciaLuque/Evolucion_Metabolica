@@ -7,13 +7,10 @@
 //                     impresión diagnóstica, plan), diagnósticos CIE y receta. La de primera vez trae además la
 //                     "Historia Clínica" (antecedentes), que se traduce con el mismo motor de la historia clínica.
 //  · receta         → hoja de receta: medicamentos con su indicación y los estudios por solicitar.
-import { createRequire } from "module";
-import fs from "fs";
+import { textoDePdf } from "./textoPdf.js";
 import { detectarInstituto, leerNotaInstituto } from "./pdfNotaInstitutoRenaced.js";
 import { ETIQUETAS, INSULINAS, ORALES, segmentarHistoria, traducirHistoria } from "./pdfHistoriaClinicaRenaced.js";
 
-const require = createRequire(import.meta.url);
-const { PDFParse } = require("pdf-parse");
 
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 const MESES3 = { ene: 1, feb: 2, mar: 3, abr: 4, may: 5, jun: 6, jul: 7, ago: 8, sep: 9, oct: 10, nov: 11, dic: 12 };
@@ -29,7 +26,7 @@ function fechaDMA(v) {
 // ── Limpieza: quita el encabezado y el pie que se repiten en cada página ─────────────────────────
 const RE_PIE = [
   /^Creado con DataHealth/i, /^Informaci[oó]n confidencial$/i, /^P[aá]gina \d+ de \d+$/i, /^--\s*\d+\s+of\s+\d+\s*--$/i,
-  /^C[eé]dula Profesional:/i,
+  /^C[eé]dula Profesional:/i, /^DataHealth$/i,
 ];
 const RE_ENCABEZADO = [
   /^CONSULTA - NOTA DE EVOLUCI[OÓ]N$/i, /^Endocrinolog[ií]a y Diabetes$/i, /^Ced\. Prof\./i, /^Av\. Paseo de las Palmas/i, /^Lomas de Chapultepec/i,
@@ -237,6 +234,27 @@ function historiaDePrimeraVez(lineas) {
   return traducirHistoria(seg);
 }
 
+// ── Datos del paciente (membrete) ────────────────────────────────────────────────────────────────
+function pacienteDeMembrete(cab) {
+  const p = {};
+  // "Guadalupe María Rodríguez Mijangos": los dos últimos son los apellidos ("de la Garza" cuenta como uno)
+  const partes = String(cab.paciente || "").trim().toLocaleUpperCase("es-MX").match(/(?:(?:DE LAS|DE LOS|DE LA|DEL|DE|SAN|SANTA) )*\S+/g) || [];
+  if (partes.length >= 3) { p.ap_mat = partes.pop(); p.ap_pat = partes.pop(); }
+  else if (partes.length === 2) p.ap_pat = partes.pop();
+  if (partes.length) p.nombre = partes.join(" ");
+  const fn = fechaDMA(cab["fecha de nacimiento"]); if (fn) p.fecha_nacimiento = fn;
+  const sx = norm(cab.sexo); if (sx) p.sexo = sx.startsWith("fem") ? "F" : sx.startsWith("mas") ? "M" : "";
+  let curp = String(cab.curp || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (curp.length === 18) {
+    // El OCR confunde la O con el cero en las posiciones numéricas (fecha, homoclave antes de 2000 y verificador)
+    const cero = (x) => x.replace(/O/g, "0");
+    const antesDe2000 = fn && fn < "2000";
+    curp = curp.slice(0, 4) + cero(curp.slice(4, 10)) + curp.slice(10, 16) + (antesDe2000 ? cero(curp[16]) : curp[16]) + cero(curp[17]);
+    p.curp = curp;
+  }
+  return p;
+}
+
 // ── Lectura de la nota completa ──────────────────────────────────────────────────────────────────
 function leerNota(lineas, cab) {
   const r = { paciente: {}, visita: {}, lab: {}, diagnostico: {}, ago: {}, patologias: [], estilo: {}, tox: {}, trat: null, avisos: [], no_importado: [] };
@@ -251,6 +269,10 @@ function leerNota(lineas, cab) {
     r.no_importado.push(...hist.no_importado);
     r.avisos.push(...hist.avisos.filter((a) => !/HbA1c .* cuestionario/.test(a)));
   }
+
+  r.paciente = { ...pacienteDeMembrete(cab), ...(hist?.paciente.nivel_educativo_id && { nivel_educativo_id: hist.paciente.nivel_educativo_id }) };
+  // LADA se registra como "otro tipo" (4) con su subtipo, aunque el código CIE diga tipo 1
+  const lada = lineas.some((l) => /^(Diabetes fecha diagn[oó]stico:.*\bLADA\b|LADA$|\d\.\s*Diabetes LADA)/i.test(l));
 
   const iFecha = idx(lineas, RE_FECHA_CONSULTA);
   const cuerpo = iFecha >= 0 ? lineas.slice(iFecha) : lineas;
@@ -284,10 +306,21 @@ function leerNota(lineas, cab) {
     const d = leerDiagnosticos(cuerpo.slice(iDx + 1, fin));
     if (d.tipo && !r.diagnostico.tipo_diabetes_id) r.diagnostico.tipo_diabetes_id = d.tipo;
     for (const p of d.pat) if (!r.patologias.some((x) => norm(x.nombre) === norm(p.nombre))) r.patologias.push(p);
+    // "Enfermedad tiroidea" de los antecedentes y el hipotiroidismo del diagnóstico son lo mismo: queda una
+    const hipo = r.patologias.find((x) => x.nombre === "HIPOTIROIDISMO"), tiro = r.patologias.find((x) => x.nombre === "ENFERMEDAD TIROIDEA");
+    if (hipo && tiro) {
+      hipo.observaciones = [hipo.observaciones, tiro.observaciones].filter(Boolean).join(" · ");
+      r.patologias.splice(r.patologias.indexOf(tiro), 1);
+    }
   }
   if (iAler >= 0) {
     const fin = [iDx, iRec].filter((x) => x > iAler).sort((a, b) => a - b)[0] ?? cuerpo.length;
     extra("Alergias", cuerpo.slice(iAler + 1, fin).join(" ").replace(/^Alergia:\s*/i, ""));
+  }
+
+  if (lada) {
+    Object.assign(r.diagnostico, { tipo_diabetes_id: "4", tipo_diabetes_otra_id: "2" });
+    r.avisos.push("La nota dice diabetes LADA: se registra como «Otros · LADA». Verifícalo.");
   }
 
   // Tratamiento (receta)
@@ -340,9 +373,10 @@ export function detectarTipo(texto) {
 
 export const TIPOS_DOCUMENTO = { nota_evolucion: "Nota de evolución", receta: "Receta", historia_clinica: "Historia clínica", otro: "Otro" };
 
-export async function parsearNotaEvolucion(ruta) {
-  const parser = new PDFParse({ data: fs.readFileSync(ruta) });
-  const data = await parser.getText();
+/** `leido`: resultado de textoDePdf, si quien llama ya leyó el archivo (con OCR tarda). */
+export async function parsearNotaEvolucion(ruta, leido) {
+  const { texto, ocr } = leido || await textoDePdf(ruta);
+  const data = { text: texto };
   if (detectarInstituto(data.text)) return leerNotaInstituto(data.text);   // Nota de evolución CE del INCMNSZ
   const tipo = detectarTipo(data.text);
   if (!tipo) {
@@ -353,6 +387,7 @@ export async function parsearNotaEvolucion(ruta) {
   const { lineas, cab } = limpiar(data.text);
   const r = tipo === "nota_evolucion" ? leerNota(lineas, cab) : leerReceta(data.text.split(/\r?\n/).map((x) => x.trim()).filter(Boolean));
   r.tipo_documento = tipo;
+  if (ocr) r.avisos.unshift("El PDF viene como imagen y se leyó con reconocimiento de texto: revisa nombres, CURP, fechas y cifras contra el original.");
   // El encabezado se usa solo para comprobar que el PDF es del paciente
   r.cabecera = `Paciente: ${cab.paciente || (tipo === "receta" ? data.text.split(/\r?\n/)[1] : "")}`;
   r.titulo = `${TIPOS_DOCUMENTO[tipo]}${r.fecha_consulta ? ` · ${r.fecha_consulta}` : ""}`;

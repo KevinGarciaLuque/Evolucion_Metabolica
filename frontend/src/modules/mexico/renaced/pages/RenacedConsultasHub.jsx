@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { nombrePaciente } from "../utils/perfiles";
 import { useNavigate } from "react-router-dom";
 import RenacedLayout from "../components/RenacedLayout";
+import BorradoresPendientes from "../components/BorradoresPendientes";
 import { getPacientes } from "../api/renacedApi";
 import { HiOutlineMagnifyingGlass, HiOutlineFunnel } from "react-icons/hi2";
 
@@ -53,6 +54,8 @@ export default function RenacedConsultasHub() {
           <p className="page-subtitle">Selecciona un paciente para registrar datos clínicos</p>
         </div>
       </div>
+
+      <BorradoresPendientes />
 
       {/* Filtros */}
       <div className="card filtros-card">

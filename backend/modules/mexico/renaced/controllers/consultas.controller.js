@@ -1,6 +1,7 @@
 import { armarHistorial } from "../services/historialConsultas.js";
 import { asegurarEsquema } from "../utils/asegurarEsquema.js";
 import { guardarHojaConsulta } from "../services/hojaConsulta.js";
+import { actualizarConsulta, cargarParaEditar, puedeEditar } from "../services/edicionConsulta.js";
 
 export const getConsultasByPaciente = async (req, res) => {
   try {
@@ -69,6 +70,8 @@ export const createHojaConsulta = async (req, res) => {
       medicoCurp: req.body?.medico_curp || medico?.curp || "",
       datos: req.body,
     });
+    // Ya es parte del expediente: el borrador sobra
+    await conn.query("DELETE FROM consulta_borrador WHERE paciente_id = ? AND usuario_id = ?", [paciente_id, req.usuario?.id || 0]);
     await conn.commit();
     res.status(201).json({ ...r, message: "Consulta registrada" });
   } catch (err) {
@@ -85,10 +88,63 @@ export const createHojaConsulta = async (req, res) => {
 export const getHistorialConsultas = async (req, res) => {
   try {
     await asegurarEsquema(req.db, req.usuario?.db_name || "mx");
-    res.json(await armarHistorial(req.db, req.params.paciente_id));
+    const visitas = await armarHistorial(req.db, req.params.paciente_id);
+    const quien = await quienEdita(req);
+    res.json(visitas.map((v) => ({ ...v, puede_editar: puedeEditar(v.visita, quien) })));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Error al obtener el historial de consultas" });
+  }
+};
+
+async function quienEdita(req) {
+  return { usuario: req.usuario, medicoCurp: (await medicoDelUsuario(req.db, req.usuario?.id))?.curp, soloLectura: req.alcance?.soloLectura };
+}
+
+/** La consulta y el permiso para corregirla; responde el error y devuelve null si no procede. */
+async function consultaEditable(req, res) {
+  const [[c]] = await req.db.query("SELECT * FROM consulta WHERE id = ? AND paciente_id = ?", [req.params.consulta_id, req.params.paciente_id]);
+  if (!c) { res.status(404).json({ error: "La consulta no existe" }); return null; }
+  if (!puedeEditar(c, await quienEdita(req))) { res.status(403).json({ error: "Solo quien registró la consulta o un administrador puede editarla" }); return null; }
+  return c;
+}
+
+export const getConsultaParaEditar = async (req, res) => {
+  try {
+    await asegurarEsquema(req.db, req.usuario?.db_name || "mx");
+    if (!(await consultaEditable(req, res))) return;
+    res.json(await cargarParaEditar(req.db, req.params.paciente_id, req.params.consulta_id));
+  } catch (err) {
+    console.error(err);
+    res.status(err.status || 500).json({ error: err.status ? err.message : "No se pudo abrir la consulta" });
+  }
+};
+
+export const updateHojaConsulta = async (req, res) => {
+  let conn;
+  try {
+    await asegurarEsquema(req.db, req.usuario?.db_name || "mx");
+    if (!(await consultaEditable(req, res))) return;
+    if (req.body?.medico_curp) {
+      const [[existe]] = await req.db.query("SELECT curp FROM medico WHERE curp = ?", [req.body.medico_curp]);
+      if (!existe) return res.status(400).json({ error: "El médico elegido no existe" });
+    }
+    conn = await req.db.getConnection();
+    await conn.beginTransaction();
+    const r = await actualizarConsulta(conn, {
+      pacienteId: req.params.paciente_id, consultaId: req.params.consulta_id,
+      usuarioId: req.usuario?.id || null, medicoCurp: req.body?.medico_curp, datos: req.body,
+    });
+    await conn.commit();
+    res.json({ ...r, message: "Consulta actualizada" });
+  } catch (err) {
+    if (conn) await conn.rollback();
+    if (err.status) return res.status(err.status).json({ error: err.message });
+    if (err.code === "ER_DUP_ENTRY") return res.status(400).json({ error: "Ya hay una evaluación de complicaciones registrada en esa fecha" });
+    console.error(err);
+    res.status(500).json({ error: "Error al actualizar la consulta" });
+  } finally {
+    if (conn) conn.release();
   }
 };
 

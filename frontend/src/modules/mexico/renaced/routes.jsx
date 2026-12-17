@@ -16,7 +16,7 @@ const RenacedUsuariosList = lazy(() => import("./pages/RenacedUsuariosList"));
 const RenacedUsuarioForm = lazy(() => import("./pages/RenacedUsuarioForm"));
 const RenacedClinicasList = lazy(() => import("./pages/RenacedClinicasList"));
 const RenacedConsultasHub = lazy(() => import("./pages/RenacedConsultasHub"));
-const RenacedConsultasClinical = lazy(() => import("./pages/RenacedConsultasClinical"));
+const RenacedConsultasPestanas = lazy(() => import("./pages/RenacedConsultasPestanas"));
 const RenacedImportarBD = lazy(() => import("./pages/RenacedImportarBD"));
 const RenacedEscanearPDF = lazy(() => import("./pages/RenacedEscanearPDF"));
 const RenacedSaludCuentas = lazy(() => import("./pages/RenacedSaludCuentas"));
@@ -32,7 +32,7 @@ export default [
   <Route key="4" path="/renaced/pacientes/:id" element={<RenacedProtectedRoute><RenacedPacienteDetalle /></RenacedProtectedRoute>} />,
   <Route key="5" path="/renaced/pacientes/:id/editar" element={<RenacedProtectedRoute><RenacedPacienteForm /></RenacedProtectedRoute>} />,
   <Route key="6" path="/renaced/consultas" element={<RenacedProtectedRoute><RenacedConsultasHub /></RenacedProtectedRoute>} />,
-  <Route key="7" path="/renaced/consultas/:pacienteId" element={<RenacedProtectedRoute><RenacedConsultasClinical /></RenacedProtectedRoute>} />,
+  <Route key="7" path="/renaced/consultas/:pacienteId" element={<RenacedProtectedRoute><RenacedConsultasPestanas /></RenacedProtectedRoute>} />,
   <Route key="8" path="/renaced/escanear-pdf" element={<RenacedProtectedRoute><RenacedEscanearPDF /></RenacedProtectedRoute>} />,
   <Route key="9" path="/renaced/reportes" element={<RenacedProtectedRoute><RenacedReportes /></RenacedProtectedRoute>} />,
   <Route key="indicadores" path="/renaced/indicadores" element={<RenacedProtectedRoute><RenacedIndicadores /></RenacedProtectedRoute>} />,

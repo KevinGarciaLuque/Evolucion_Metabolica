@@ -29,6 +29,14 @@ export const getMedicoActual = (pacId) => api.get(`${BASE}/pacientes/${pacId}/co
 export const getMedicosCatalogo = () => api.get(`${BASE}/usuarios/medicos`);
 export const createHojaConsulta = (pacId, data) => api.post(`${BASE}/pacientes/${pacId}/consultas/hoja`, data);
 
+// Borrador (consulta a medio capturar) y corrección de consultas guardadas
+export const getBorrador     = (pacId)        => api.get(`${BASE}/pacientes/${pacId}/consultas/borrador`);
+export const saveBorrador    = (pacId, datos) => api.put(`${BASE}/pacientes/${pacId}/consultas/borrador`, { datos });
+export const deleteBorrador  = (pacId)        => api.delete(`${BASE}/pacientes/${pacId}/consultas/borrador`);
+export const getMisBorradores = ()            => api.get(`${BASE}/borradores`);
+export const getConsultaParaEditar = (pacId, id)    => api.get(`${BASE}/pacientes/${pacId}/consultas/${id}/edicion`);
+export const updateHojaConsulta    = (pacId, id, data) => api.put(`${BASE}/pacientes/${pacId}/consultas/${id}/hoja`, data);
+
 // ── Laboratorio ───────────────────────────────────────────────────────────────
 export const getLaboratorios  = (pacId)       => api.get(`${BASE}/pacientes/${pacId}/laboratorio`);
 // Lee un PDF de examen y devuelve valores para rellenar el formulario (no guarda)
@@ -237,14 +245,14 @@ export const subirLoteConsentimientos = (archivos, onProgress) => {
 export const escanearHistoriaClinicaPDF = (archivo, pacienteId) => {
   const fd = new FormData();
   fd.append("pdf", archivo);
-  return api.post(`${BASE}/historia-clinica/escanear${pacienteId ? `?paciente=${pacienteId}` : ""}`, fd, { headers: { "Content-Type": "multipart/form-data" } });
+  return api.post(`${BASE}/historia-clinica/escanear${pacienteId ? `?paciente=${pacienteId}` : ""}`, fd, { headers: { "Content-Type": "multipart/form-data" }, timeout: 180000 }); // un PDF en imagen se lee con OCR
 };
 
 // ── Notas de evolución y recetas (PDF de la plataforma de la clínica): se leen para rellenar la consulta y se conservan ──
 export const escanearNotaEvolucionPDF = (pacId, archivo) => {
   const fd = new FormData();
   fd.append("pdf", archivo);
-  return api.post(`${BASE}/pacientes/${pacId}/documentos/escanear`, fd, { headers: { "Content-Type": "multipart/form-data" }, timeout: 120000 });
+  return api.post(`${BASE}/pacientes/${pacId}/documentos/escanear`, fd, { headers: { "Content-Type": "multipart/form-data" }, timeout: 180000 });
 };
 export const getDocumentosPaciente = (pacId) => api.get(`${BASE}/pacientes/${pacId}/documentos`);
 export const subirDocumentoPaciente = (pacId, archivo, tipo = "otro") => {
